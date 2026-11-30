@@ -14,7 +14,7 @@ Danach: `http://localhost:3000`
 ### Initialer Administrator
 
 - Benutzer: `Torben`
-- Initialpasswort: `Start-Finance-2026!`
+- Initialpasswort: wird in `.env` über `INITIAL_ADMIN_PASSWORD` gesetzt (Vorlage: `.env.example`)
 - E-Mail: `torben@localhost`
 
 Beim ersten Login wird Torben zwingend auf die Seite **Initialpasswort ändern** weitergeleitet. Erst danach ist das Dashboard erreichbar. Das Initialpasswort kann vor dem ersten Start über `INITIAL_ADMIN_PASSWORD` in `.env` geändert werden.
