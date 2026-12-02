@@ -284,3 +284,19 @@ test('CSV-Import: 401, Pflichtspalten, ungültige Zeilen, Duplikate',async()=>{
   assert.deepEqual([res.body.imported,res.body.duplicates,res.body.errorCount],[1,1,3]);
   assert.deepEqual(inserted[0],['u1','income','2026-01-02','Gehalt',1000.5,'private']);
 });
+
+test('Monatsbudget: 401, 422, Transaktion mit Benutzer-ID',async()=>{
+  const bare=express().use('/api/v1',createApiRouter({db:{query:async()=>({rows:[],rowCount:0})},verifyPassword:async()=>false}));
+  await request(bare).put('/api/v1/dashboard/budget').send({amount:'5'}).expect(401);
+  const log=[];
+  const client={query:async(sql,params)=>{log.push({sql,params});return{rows:[],rowCount:0}},release(){log.push('release')}};
+  const db={query:async(sql)=>/UPDATE api_tokens/.test(sql)?{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1}:{rows:[],rowCount:1},connect:async()=>client};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false}));
+  const put=amount=>request(app).put('/api/v1/dashboard/budget').set('Authorization','Bearer t').send({amount});
+  await put('0').expect(422);
+  await put('abc').expect(422);
+  await put('1.500,00').expect(204);
+  assert.equal(log[0].sql,'BEGIN');
+  assert.ok(log.some(c=>c.sql?.startsWith('INSERT INTO budgets')&&c.params[0]==='u1'&&c.params[1]===1500));
+  assert.ok(log.some(c=>c.sql==='COMMIT')&&log.includes('release'));
+});

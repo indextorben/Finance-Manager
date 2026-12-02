@@ -14,7 +14,7 @@ struct DashboardView: View {
                             .foregroundStyle(Theme.muted).card()
                     }
                     if let data = model.data {
-                        DashboardContent(data: data)
+                        DashboardContent(data: data) { await model.load(using: app.apiClient) }
                     } else if model.isLoading {
                         ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                     } else if model.error == nil {
@@ -65,7 +65,10 @@ struct DashboardView: View {
 }
 
 private struct DashboardContent: View {
+    @Environment(AppModel.self) private var app
     let data: DashboardData
+    var onChanged: () async -> Void
+    @State private var editBudget = false
     private var code: String { data.currencyCode }
     private func money(_ value: Double) -> String { Money.format(value, code: code) }
 
@@ -82,12 +85,16 @@ private struct DashboardContent: View {
         }
         CashflowChart(buckets: data.series.current, code: code)
         CategoryChart(categories: data.categories, code: code)
-        if let budget = data.monthlyBudget { BudgetCard(budget: budget, code: code) }
+        BudgetCard(budget: data.monthlyBudget, code: code) { editBudget = true }
         if data.forecast.available { forecast }
         if !data.upcoming.isEmpty { upcoming }
         if !data.insights.isEmpty { insights }
         if !data.recent.isEmpty { recent }
         if !data.accounts.isEmpty { accounts }
+    }
+
+    private var budgetSheet: some View {
+        BudgetFormView(current: data.monthlyBudget?.amount) { await onChanged() }
     }
 
     private var netWorth: some View {
@@ -108,6 +115,7 @@ private struct DashboardContent: View {
         }
         .card()
         .accessibilityElement(children: .combine)
+        .sheet(isPresented: $editBudget) { budgetSheet }
     }
 
     private var forecast: some View {

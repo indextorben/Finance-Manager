@@ -112,22 +112,31 @@ struct CategoryChart: View {
 }
 
 struct BudgetCard: View {
-    let budget: DashboardData.Budget
+    let budget: DashboardData.Budget?
     let code: String
+    let onEdit: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PanelHeading(title: "Monatsbudget")
-            ProgressView(value: min(budget.progress, 100), total: 100)
-                .tint(budget.progress >= 100 ? Theme.negative : Theme.accent)
             HStack {
-                Text("\(Money.format(budget.spent, code: code)) von \(Money.format(budget.amount, code: code))")
+                PanelHeading(title: "Monatsbudget")
                 Spacer()
-                MoneyText(text: Money.format(budget.remaining, code: code), tone: budget.remaining < 0 ? .negative : .muted)
+                Button(budget == nil ? "Festlegen" : "Ändern", action: onEdit).font(.footnote.weight(.semibold))
             }
-            .font(.footnote).foregroundStyle(Theme.muted)
+            if let budget {
+                ProgressView(value: min(budget.progress, 100), total: 100)
+                    .tint(budget.progress >= 100 ? Theme.negative : Theme.accent)
+                HStack {
+                    Text("\(Money.format(budget.spent, code: code)) von \(Money.format(budget.amount, code: code))")
+                    Spacer()
+                    MoneyText(text: Money.format(budget.remaining, code: code), tone: budget.remaining < 0 ? .negative : .muted)
+                }
+                .font(.footnote).foregroundStyle(Theme.muted)
+                .accessibilityElement(children: .combine)
+            } else {
+                Text("Noch kein Monatsbudget festgelegt.").font(.footnote).foregroundStyle(Theme.muted)
+            }
         }
         .card()
-        .accessibilityElement(children: .combine)
     }
 }

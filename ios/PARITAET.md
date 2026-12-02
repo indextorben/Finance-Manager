@@ -10,12 +10,12 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 |---|---|---|
 | Design/Style-Guide | teilweise | `Design/Theme.swift`; Karten-Zeilen (`themedCards`), Badges, Symbol-Kacheln; Erfassen, Verlauf, Anmeldung, Listen umgestellt. Nicht pixelgenau gegen die Web-Seiten abgeglichen (kein Rendering möglich) |
 | Navigation (Reiter + Mehr) | teilweise | `RootTabs.swift`; „Mehr“ noch leer |
-| Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Zeitraum (auch eigener), Konto und Währung wählbar (ungeprüft). Offen: Widget-Layout |
+| Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Zeitraum (auch eigener), Konto und Währung wählbar (ungeprüft). Monatsbudget festlegen/ändern. Bewusst offen: Widget-Layout (Desktop-Raster, auf dem Handy nicht sinnvoll) |
 | Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Filter-Blatt: Konto, Kategorie, Zeitraum, Bereich, Status, Duplikate (ungeprüft) |
 | Konten, Kategorien | fertig | unter „Mehr“; Konto-Detail = Buchungsliste des Kontos |
 | Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: Ansehen (Bild/PDF) und Hochladen (Foto/Datei, ohne Zuordnung zu einer Buchung) – ungeprüft. Währung bei diesen Listen fest EUR (Server liefert sie nicht mit) |
 | Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | teilweise | Nur Ansicht. Import: CSV wählen und hochladen (wie die Web-Seite), dazu Liste früherer Importe (Tabelle `imports`, wird nur von der App-Schnittstelle gefüllt). Benutzer und Updates nur für Administratoren (Server prüft Rolle, App blendet sie sonst aus). Updates: Status wird im API-Dienst ermittelt, nicht im Web-Prozess (siehe unten) |
-| Anlegen/Bearbeiten | teilweise | Fertig (ungeprüft): Buchung bearbeiten/archivieren, Konto anlegen/archivieren, Kategorie anlegen/bearbeiten/(de)aktivieren, Wiederkehrende anlegen/bearbeiten/pausieren/löschen. Offen: Belege-Upload, Import, Konto-Profil/Passwort. Rechnung anlegen und Stammdaten anlegen/löschen sind fertig (ungeprüft); Rechnungen bearbeiten gibt es auch in der Web-App nicht |
+| Anlegen/Bearbeiten | teilweise | Fertig (ungeprüft): Buchung bearbeiten/archivieren, Konto anlegen/archivieren, Kategorie anlegen/bearbeiten/(de)aktivieren, Wiederkehrende anlegen/bearbeiten/pausieren/löschen. Profil ändern, Belege-Upload und CSV-Import sind fertig (ungeprüft). Bewusst nicht umgesetzt (sicherheitskritisch, bleibt in der Web-App): Passwortwechsel, Benutzerverwaltung (anlegen/(de)aktivieren), Update-Prüfung auslösen. Rechnung anlegen und Stammdaten anlegen/löschen sind fertig (ungeprüft); Rechnungen bearbeiten gibt es auch in der Web-App nicht |
 
 ## Swift-Dateien, die noch nie kompiliert wurden
 - `FinanceManager/Design/Theme.swift`
@@ -69,3 +69,4 @@ Noch ohne Endpunkt: Rechnungen, Belege (Upload), Import, Stammdaten, Konto/Passw
   Download nur eigene Belege mit `nosniff`. Tests mit temporärem Ordner; mit echter PostgreSQL und `curl` geprüft (Upload, falsche Datei, fremde Buchung, fremder Download).
 - `POST /import-csv` (Text/CSV, max. 2 MB / 5000 Zeilen): wie die Web-Seite, aber mit Datumsprüfung, Betrag > 0, Trennzeichen aus der Kopfzeile
   (Semikolon erlaubt Dezimalkomma), Eintrag in `imports` und Audit. Test (401, Pflichtspalten, Duplikat, ungültige Zeilen).
+- `PUT /dashboard/budget` (Transaktion mit Sperre wie in der Web-App), `PUT /account` (Name, E-Mail, Darstellung, Währung; Rolle nicht änderbar). Tests und echte PostgreSQL.

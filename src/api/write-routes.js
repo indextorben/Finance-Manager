@@ -262,4 +262,23 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
     await audit(req,req.userId,'import.csv','import',null,{imported,duplicates,errors:errors.length,source:'ios'});
     res.json(report);
   }));
+
+  // --- Monatsbudget (wie POST /dashboard/budget, gleiche Sperre gegen doppelte Budgets) ---
+  router.put('/dashboard/budget',wrap(async(req,res)=>{
+    const amount=parseAmount(req.body?.amount,{allowNegative:false});
+    if(!Number.isFinite(amount)||amount<=0||amount>999999999999.99)return fail(res,422,'Bitte ein Monatsbudget größer als 0,00 eingeben.');
+    const client=await db.connect();
+    try{
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[req.userId]);
+      const existing=(await client.query("SELECT id FROM budgets WHERE user_id=$1 AND category_id IS NULL AND period='monthly' ORDER BY created_at DESC LIMIT 1",[req.userId])).rows[0];
+      if(existing)await client.query('UPDATE budgets SET amount=$1,active=true WHERE id=$2',[amount,existing.id]);
+      else await client.query("INSERT INTO budgets(user_id,amount,period) VALUES($1,$2,'monthly')",[req.userId,amount]);
+      await client.query("UPDATE budgets SET active=false WHERE user_id=$1 AND category_id IS NULL AND period='monthly' AND id<>(SELECT id FROM budgets WHERE user_id=$1 AND category_id IS NULL AND period='monthly' ORDER BY created_at DESC LIMIT 1)",[req.userId]);
+      await client.query('COMMIT');
+    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error}
+    finally{client.release()}
+    await audit(req,req.userId,'dashboard.budget','budget',null,{amount,source:'ios'});
+    res.status(204).end();
+  }));
 };

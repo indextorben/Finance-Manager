@@ -272,3 +272,27 @@ struct ProfileFormView: View {
         await onSaved()
     }
 }
+
+struct BudgetFormView: View {
+    @Environment(AppModel.self) private var app
+    let onSaved: () async -> Void
+    @State private var amount: String
+
+    init(current: Double?, onSaved: @escaping () async -> Void) {
+        self.onSaved = onSaved
+        _amount = State(initialValue: current.map { $0.formatted(.number.precision(.fractionLength(2)).grouping(.never).locale(Locale(identifier: "de_DE"))) } ?? "")
+    }
+
+    var body: some View {
+        FormScaffold(title: "Monatsbudget", canSave: !amount.isEmpty, save: save) {
+            Section { TextField("Betrag pro Monat", text: $amount).keyboardType(.decimalPad) }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func save() async throws {
+        guard let client = app.apiClient else { throw APIError.unreachable("Nicht angemeldet.") }
+        try await client.write("dashboard/budget", method: "PUT", body: BudgetPayload(amount: amount))
+        await onSaved()
+    }
+}
