@@ -13,7 +13,7 @@ if(!password||password.length<12){console.error('DEMO_PASSWORD (mind. 12 Zeichen
   const {rows:[user]}=await q(`INSERT INTO users(username,email,name,password_hash,role) VALUES('demo','demo@example.invalid','Dana Demo',$1,'ADMIN')
     ON CONFLICT(username) DO UPDATE SET password_hash=EXCLUDED.password_hash RETURNING id`,[hash]);
   const uid=user.id;
-  await q('DELETE FROM transactions WHERE user_id=$1',[uid]);
+  for(const t of ['recurring_transactions','invoices','transactions','budgets','customers','suppliers','projects'])await q(`DELETE FROM ${t} WHERE user_id=$1`,[uid]);
   await q('DELETE FROM accounts WHERE user_id=$1',[uid]);
   await q('DELETE FROM categories WHERE user_id=$1',[uid]);
   const account=async(name,type,opening)=>(await q('INSERT INTO accounts(user_id,name,type,opening_balance,description) VALUES($1,$2,$3,$4,$5) RETURNING id',[uid,name,type,opening,name==='Girokonto'?'Hauptkonto für den Alltag':null])).rows[0].id;
