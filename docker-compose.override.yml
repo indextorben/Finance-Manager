@@ -7,9 +7,10 @@ services:
       service: app
     container_name: !reset null
     environment:
-      API_PORT: "3001" # Port im Container; nach außen gilt API_PORT aus der Umgebung
+      API_PORT: "3001" # Port im Container; nach außen gelten API_BIND und API_PORT aus .env
     command: ["node", "src/api/server.js"]
     ports: !override
-      - "${API_PORT:-3001}:3001"
+      # Ohne API_BIND ist der Dienst nur auf dem Pi selbst erreichbar.
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-8767}:3001"
     healthcheck: !reset null
     restart: unless-stopped

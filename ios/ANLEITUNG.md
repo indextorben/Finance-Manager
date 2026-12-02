@@ -1,7 +1,7 @@
 # iPhone-App „Finanzen“
 
 Schnelles Erfassen von Einnahmen und Ausgaben. Die App spricht mit dem Dienst `api`
-(Port 3001), der auf dem Raspberry Pi neben der Web-App läuft.
+(Port 8767), der auf dem Raspberry Pi neben der Web-App läuft.
 
 ## 1. Raspberry Pi aktualisieren
 
@@ -18,6 +18,13 @@ Nachdem die Änderungen committet und gepusht sind, im Projektordner auf dem Pi:
 git pull --ff-only origin main
 ```
 
+Einmalig festlegen, auf welcher Adresse die Schnittstelle erreichbar ist, am besten die
+Tailscale-IP des Pi (ohne diese Zeile ist sie nur auf dem Pi selbst erreichbar):
+
+```bash
+echo "API_BIND=$(tailscale ip -4)" >> .env
+```
+
 ```bash
 APP_COMMIT=$(git rev-parse HEAD) sudo docker compose up -d --build app api
 ```
@@ -25,7 +32,7 @@ APP_COMMIT=$(git rev-parse HEAD) sudo docker compose up -d --build app api
 Prüfen (die Antwort ist `{"ok":true}`):
 
 ```bash
-curl http://localhost:3001/api/v1/health
+curl "http://$(tailscale ip -4):8767/api/v1/health"
 ```
 
 ## 2. App aufs iPhone laden
@@ -56,7 +63,7 @@ Ein Passwortwechsel in der Web-App meldet das iPhone ab.
 - Ohne Verbindung zum Pi werden Buchungen auf dem iPhone gesammelt und beim nächsten
   Öffnen im Heimnetz übertragen.
 - Die Verbindung ist unverschlüsseltes HTTP und nur fürs Heimnetz gedacht.
-  **Port 3001 nicht im Router freigeben.** Für Zugriff von unterwegs ein VPN wie
+  **Port 8767 nicht im Router freigeben.** Für Zugriff von unterwegs ein VPN wie
   Tailscale oder WireGuard nutzen. Bei Tailscale die IP des Pi (100.x.y.z) eintragen,
   nicht den `.ts.net`-Namen: den blockiert iOS ohne HTTPS voraussichtlich. Ohne HTTPS
   freigegeben sind nur private Adressbereiche, Tailscale-IPs und lokale Namen.

@@ -18,7 +18,7 @@ struct LoginView: View {
                 } header: {
                     Text("Adresse des Raspberry Pi")
                 } footer: {
-                    Text("Ohne Angabe wird Port 3001 verwendet. Fragt iOS nach dem lokalen Netzwerk, erlaube es und tippe erneut auf Anmelden.")
+                    Text("Ohne Angabe wird Port 8767 verwendet. Fragt iOS nach dem lokalen Netzwerk, erlaube es und tippe erneut auf Anmelden.")
                 }
                 Section {
                     TextField("Benutzername oder E-Mail", text: $user)

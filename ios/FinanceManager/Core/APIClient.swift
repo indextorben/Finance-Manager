@@ -33,7 +33,7 @@ struct APIClient: Sendable {
         guard var components = URLComponents(string: text),
               ["http", "https"].contains(components.scheme),
               components.host?.isEmpty == false else { return nil }
-        if components.port == nil && components.scheme == "http" { components.port = 3001 }
+        if components.port == nil && components.scheme == "http" { components.port = 8767 }
         components.path = ""
         components.query = nil
         return components.url
