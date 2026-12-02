@@ -69,3 +69,9 @@ Ein Passwortwechsel in der Web-App meldet das iPhone ab.
   freigegeben sind nur private Adressbereiche, Tailscale-IPs und lokale Namen.
 - Buchungen aus der App gelten als privat, ohne Steueranteil und bezahlt.
   Geschäftliche oder steuerrelevante Buchungen weiter in der Web-App erfassen.
+
+## Hinweise zur erweiterten App (Branch `feature/ios-parity`)
+- Der Dienst `api` erbt die Einstellungen von `app` und damit auch das Volume `uploads_data`; Belege, die über die App hochgeladen werden, liegen im selben Ordner wie die der Web-App.
+- Für „Updates“ (nur Administratoren) zeigt der API-Dienst „installiert“ nur, wenn dort `APP_COMMIT` gesetzt ist.
+- Passwort ändern, Benutzer verwalten und Updates auslösen gibt es bewusst nur in der Web-App.
+- `ios/PARITAET.md` listet, was fertig ist und welche Swift-Dateien noch nie kompiliert wurden. Beim ersten Bauen sind Fehler zu erwarten; bitte die Meldungen zurückgeben.

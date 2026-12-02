@@ -9,7 +9,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 | Web-Seite | Status | Anmerkung |
 |---|---|---|
 | Design/Style-Guide | teilweise | `Design/Theme.swift`; Karten-Zeilen (`themedCards`), Badges, Symbol-Kacheln; Erfassen, Verlauf, Anmeldung, Listen umgestellt. Nicht pixelgenau gegen die Web-Seiten abgeglichen (kein Rendering möglich) |
-| Navigation (Reiter + Mehr) | teilweise | `RootTabs.swift`; „Mehr“ noch leer |
+| Navigation (Reiter + Mehr) | fertig (ungeprüft) | Reiter Übersicht, Buchungen, Erfassen, Verlauf, Mehr; „Mehr“ enthält alle Seiten der Seitenleiste außer Dashboard/Buchungen (Rollen: Updates, Benutzer nur Admin) |
 | Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Zeitraum (auch eigener), Konto und Währung wählbar (ungeprüft). Monatsbudget festlegen/ändern. Bewusst offen: Widget-Layout (Desktop-Raster, auf dem Handy nicht sinnvoll) |
 | Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Filter-Blatt: Konto, Kategorie, Zeitraum, Bereich, Status, Duplikate (ungeprüft) |
 | Konten, Kategorien | fertig | unter „Mehr“; Konto-Detail = Buchungsliste des Kontos |
