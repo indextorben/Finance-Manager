@@ -67,6 +67,16 @@ struct DashboardData: Decodable, Sendable {
         let amount: Double
         let account: String?
         var id: String { date + description + String(amount) }
+        enum CodingKeys: String, CodingKey { case description, date, amount, account }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            description = try c.decode(String.self, forKey: .description)
+            date = try c.decode(String.self, forKey: .date)
+            account = try c.decodeIfPresent(String.self, forKey: .account)
+            // Beträge geplanter Zahlungen kommen teils als Text („12.50“) aus PostgreSQL.
+            if let number = try? c.decode(Double.self, forKey: .amount) { amount = number }
+            else { amount = Double(try c.decode(String.self, forKey: .amount)) ?? 0 }
+        }
     }
     struct Recent: Decodable, Identifiable, Sendable {
         let id: String
