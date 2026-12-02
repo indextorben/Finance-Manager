@@ -138,13 +138,21 @@ struct APIClient: Sendable {
         }
     }
 
+    /// Baut die Adresse so, dass ein „?“ im Pfad als Abfrage-Trenner bleibt (`appending(path:)` würde es zu `%3F` kodieren).
+    private func endpoint(_ path: String) -> URL {
+        let parts = path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+        var components = URLComponents(url: baseURL.appending(path: "api/v1/" + String(parts[0])), resolvingAgainstBaseURL: false)
+        if parts.count > 1, !parts[1].isEmpty { components?.percentEncodedQuery = String(parts[1]) }
+        return components?.url ?? baseURL.appending(path: "api/v1/" + String(parts[0]))
+    }
+
     private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         do { return try JSONDecoder().decode(type, from: data) }
         catch { throw APIError.rejected("Unerwartete Antwort. Ist das die richtige Adresse?") }
     }
 
     private func send(_ path: String, method: String = "GET", body: Data? = nil, contentType: String = "application/json") async throws -> Data {
-        var request = URLRequest(url: baseURL.appending(path: "api/v1/\(path)"))
+        var request = URLRequest(url: endpoint(path))
         request.httpMethod = method
         request.httpBody = body
         if body != nil { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }

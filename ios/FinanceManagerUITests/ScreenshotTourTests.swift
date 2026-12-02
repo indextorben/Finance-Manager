@@ -33,9 +33,14 @@ final class ScreenshotTourTests: XCTestCase {
             app.secureTextFields["login.password"].typeText(password)
             app.secureTextFields["login.password"].typeText("\n")
             shot(app, "login-ausgefuellt", style)
-            app.buttons["login.submit"].tap()
+            // Der erste Verbindungsaufbau im frisch gestarteten Simulator scheitert gelegentlich: bis zu dreimal versuchen.
+            for versuch in 1...3 {
+                app.buttons["login.submit"].tap()
+                if app.tabBars.buttons["Übersicht"].waitForExistence(timeout: 15) { break }
+                shot(app, "login-versuch\(versuch)", style)
+            }
         }
-        let angemeldet = app.tabBars.buttons["Übersicht"].waitForExistence(timeout: 25)
+        let angemeldet = app.tabBars.buttons["Übersicht"].waitForExistence(timeout: 10)
         if !angemeldet { shot(app, "login-fehlgeschlagen", style) }
         XCTAssertTrue(angemeldet, "Anmeldung fehlgeschlagen")
         guard angemeldet else { return }
@@ -43,21 +48,26 @@ final class ScreenshotTourTests: XCTestCase {
         shot(app, "dashboard", style)
         app.swipeUp(); settle(); shot(app, "dashboard-unten", style)
 
-        app.tabBars.buttons["Buchungen"].tap(); settle(); shot(app, "buchungen", style)
-        app.tabBars.buttons["Erfassen"].tap(); settle(); shot(app, "erfassen", style)
-        app.tabBars.buttons["Verlauf"].tap(); settle(); shot(app, "verlauf", style)
+        tapTab(app, "Buchungen"); settle(); shot(app, "buchungen", style)
+        tapTab(app, "Erfassen"); settle(); shot(app, "erfassen", style)
+        tapTab(app, "Verlauf"); settle(); shot(app, "verlauf", style)
 
         let pages = ["Konten", "Kategorien", "Wiederkehrend", "Rechnungen", "Belege", "Steuer", "Kunden",
                      "Lieferanten", "Projekte", "Import", "Protokoll", "Updates", "Benutzer", "Konto"]
         for page in pages {
-            app.tabBars.buttons["Mehr"].tap()
+            tapTab(app, "Mehr")
             let cell = app.buttons[page].exists ? app.buttons[page] : app.staticTexts[page]
             var tries = 0
             while !cell.exists && tries < 4 { app.swipeUp(); tries += 1 }
             guard cell.waitForExistence(timeout: 3) else { shot(app, "fehlt-\(page.lowercased())", style); continue }
             cell.tap(); settle(); shot(app, page.lowercased(), style)
         }
-        app.tabBars.buttons["Mehr"].tap(); settle(); shot(app, "mehr", style)
+        tapTab(app, "Mehr"); settle(); shot(app, "mehr", style)
+    }
+
+    /// Tippt per Koordinate; das normale `tap()` scheitert in der Reiterleiste gelegentlich am Scroll-zu-sichtbar.
+    private func tapTab(_ app: XCUIApplication, _ title: String) {
+        app.tabBars.buttons[title].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     private func settle() { Thread.sleep(forTimeInterval: 2.0) }
