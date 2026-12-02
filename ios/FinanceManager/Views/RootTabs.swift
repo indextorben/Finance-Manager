@@ -33,7 +33,11 @@ struct MoreView: View {
     /// Wird mit jeder fertigen Seite länger (Reihenfolge wie in `ios/PARITAET.md`).
     private var items: [MoreItem] { [
         MoreItem(id: "accounts", title: "Konten", icon: "building.columns", destination: AnyView(AccountsView())),
-        MoreItem(id: "categories", title: "Kategorien", icon: "tag", destination: AnyView(CategoriesView()))
+        MoreItem(id: "categories", title: "Kategorien", icon: "tag", destination: AnyView(CategoriesView())),
+        MoreItem(id: "recurring", title: "Wiederkehrend", icon: "repeat", destination: AnyView(RecurringView())),
+        MoreItem(id: "invoices", title: "Rechnungen", icon: "doc.text", destination: AnyView(InvoicesView())),
+        MoreItem(id: "receipts", title: "Belege", icon: "paperclip", destination: AnyView(ReceiptsView())),
+        MoreItem(id: "tax", title: "Steuer", icon: "percent", destination: AnyView(TaxView()))
     ] }
 
     var body: some View {

@@ -13,7 +13,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 | Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Offen: eigener Zeitraum, Kontoauswahl/Währung, Widget-Layout |
 | Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Offen: Filter nach Konto/Kategorie/Zeitraum/Bereich in der Oberfläche (Endpunkt kann es), Duplikat-Filter |
 | Konten, Kategorien | fertig (nur Ansicht) | unter „Mehr“; Konto-Detail mit Buchungen noch offen |
-| Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | offen | |
+| Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: nur Angaben, keine Datei-Vorschau/-Download. Währung bei diesen Listen fest EUR (Server liefert sie nicht mit) |
 | Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | offen | |
 | Anlegen/Bearbeiten (außer Erfassen einer Buchung) | offen | |
 
@@ -21,6 +21,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 - `FinanceManager/Design/Theme.swift`
 - `FinanceManager/Views/RootTabs.swift`
 - `FinanceManager/Core/DashboardModels.swift`
+- `FinanceManager/Core/FinanceListModels.swift`, `Views/FinanceListViews.swift`
 - `FinanceManager/Core/ListModels.swift`, `Views/AccountsView.swift`
 - `FinanceManager/Core/TransactionModels.swift`, `Views/TransactionsModel.swift`, `Views/TransactionsView.swift`
 - `FinanceManager/Views/DashboardModel.swift`, `DashboardView.swift`, `DashboardParts.swift` (Swift Charts)
@@ -41,3 +42,5 @@ Bestehend: `login`, `logout`, `bootstrap`, `POST/DELETE transactions`. Neue Endp
   ein zweiter Benutzer sieht weder Liste noch Detail des ersten (leer bzw. 404).
 - `GET /accounts` (gleiche Salden-Abfrage `loadAccountBalances` wie die Web-Seite) und `GET /categories` (mit Anzahl aktiver Buchungen).
   Tests: 401 ohne Token, Benutzer-ID wird durchgereicht, keine fremden Spalten (`user_id`) in der Antwort. Gegen echte PostgreSQL geprüft.
+- `GET /recurring`, `/invoices`, `/receipts`, `/tax` – wie die Web-Seiten, alle mit Benutzer-ID. Test: 401 ohne Token, Benutzer-ID in jeder Abfrage.
+  Gegen echte PostgreSQL geprüft (Beispieldaten: eine Standardbuchung, eine Rechnung); Belege nur leer geprüft.

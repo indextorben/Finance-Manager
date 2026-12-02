@@ -86,3 +86,20 @@ test('Konten und Kategorien: ohne Token 401, Abfrage nur mit eigener Benutzer-ID
   assert.equal(categories.body[0].color,'#64748b');
   assert.deepEqual(seen.filter(p=>p.includes('u1')).length,2);
 });
+
+test('Wiederkehrend, Rechnungen, Belege, Steuer: 401 ohne Token, alle Abfragen mit Benutzer-ID',async()=>{
+  const none={query:async()=>({rows:[],rowCount:0})};
+  const bare=express().use('/api/v1',createApiRouter({db:none,verifyPassword:async()=>false}));
+  const seen=[];
+  const db={query:async(sql,params)=>{
+    if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1};
+    seen.push(params);return{rows:[],rowCount:0};
+  }};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false}));
+  for(const path of ['recurring','invoices','receipts','tax']){
+    await request(bare).get(`/api/v1/${path}`).expect(401);
+    await request(app).get(`/api/v1/${path}`).set('Authorization','Bearer t').expect(200);
+  }
+  assert.equal(seen.length,5);
+  assert.ok(seen.every(p=>p[0]==='u1'));
+});
