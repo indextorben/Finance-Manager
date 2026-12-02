@@ -1,0 +1,15 @@
+# Zusätzlicher Dienst für die iPhone-App. Docker Compose lädt diese Datei automatisch
+# zusammen mit docker-compose.yml und übernimmt die Einstellungen des Dienstes "app".
+services:
+  api:
+    extends:
+      file: docker-compose.yml
+      service: app
+    container_name: !reset null
+    environment:
+      API_PORT: "3001" # Port im Container; nach außen gilt API_PORT aus der Umgebung
+    command: ["node", "src/api/server.js"]
+    ports: !override
+      - "${API_PORT:-3001}:3001"
+    healthcheck: !reset null
+    restart: unless-stopped

@@ -8,7 +8,7 @@ Im Projektordner des Finance Managers ausführen:
 
 ```bash
 git pull --ff-only origin main
-APP_COMMIT=$(git rev-parse HEAD) sudo docker compose up -d --build app
+APP_COMMIT=$(git rev-parse HEAD) sudo docker compose up -d --build app api
 ```
 
 `APP_COMMIT` sorgt dafür, dass die installierte Version auf der Update-Seite korrekt angezeigt wird.
@@ -34,8 +34,8 @@ Falls eine Zeile mit `confirm_password` ausgegeben wird, enthält der laufende C
 Das App-Image einmal ohne Docker-Build-Cache neu erstellen:
 
 ```bash
-APP_COMMIT=$(git rev-parse HEAD) sudo docker compose build --no-cache app
-sudo docker compose up -d app
+APP_COMMIT=$(git rev-parse HEAD) sudo docker compose build --no-cache app api
+sudo docker compose up -d app api
 ```
 
 Anschließend die Seite im Browser vollständig neu laden.
