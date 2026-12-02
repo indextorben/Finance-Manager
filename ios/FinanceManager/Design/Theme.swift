@@ -133,6 +133,8 @@ struct CardListStyle: ViewModifier {
             .scrollContentBackground(.hidden)
             .background(Theme.background)
             .listRowSeparator(.hidden)
+            .listSectionSeparator(.hidden)
+            .listRowSeparatorTint(.clear)
             .listRowSpacing(8)
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .listRowBackground(
