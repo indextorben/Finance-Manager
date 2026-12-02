@@ -7,7 +7,7 @@ const PAGE_SIZE=25;
 const TX_COLUMNS=`t.id,t.type,to_char(t.tx_date,'YYYY-MM-DD') AS date,to_char(t.payment_date,'YYYY-MM-DD') AS payment_date,t.description,t.merchant,t.reference,t.notes,t.invoice_number,t.payment_method,t.net_amount::float8 AS net,t.tax_amount::float8 AS tax,t.gross_amount::float8 AS gross,t.status,t.scope,t.tax_relevant,t.account_id,a.name AS account,a.currency,t.category_id,c.name AS category`;
 const TX_FROM='FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id AND a.user_id=t.user_id LEFT JOIN categories c ON c.id=t.category_id AND c.user_id=t.user_id';
 
-module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard}){
+module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccountBalances}){
   // Gleiche Zahlenlogik wie die Web-Seite „Finanzübersicht“ (loadDashboard); Funktionen
   // und Links des Web-Modells fallen beim Serialisieren weg.
   router.get('/dashboard',wrap(async(req,res)=>{
@@ -53,5 +53,17 @@ module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard}){
     const {rows:[row]}=await db.query(`SELECT ${TX_COLUMNS} ${TX_FROM} WHERE t.id=$1 AND t.user_id=$2 AND NOT t.archived`,[req.params.id,req.userId]);
     if(!row)return fail(res,404,'Nicht gefunden.');
     res.set('Cache-Control','no-store').json(row);
+  }));
+
+  // Konten mit Salden wie /accounts der Web-App (gleiche Salden-Abfrage).
+  router.get('/accounts',wrap(async(req,res)=>{
+    const rows=await loadAccountBalances(db,req.userId);
+    res.set('Cache-Control','no-store').json(rows.map(a=>({id:a.id,name:a.name,type:a.type,description:a.description,currency:a.currency,archived:a.archived,openingBalance:Number(a.opening_balance),balance:Number(a.balance)})));
+  }));
+
+  // Kategorien wie /categories der Web-App, mit Anzahl aktiver Buchungen.
+  router.get('/categories',wrap(async(req,res)=>{
+    const {rows}=await db.query(`SELECT c.id,c.name,c.kind,c.color,c.icon,c.archived,(SELECT count(*)::int FROM transactions t WHERE t.category_id=c.id AND t.user_id=c.user_id AND NOT t.archived) AS uses FROM categories c WHERE c.user_id=$1 ORDER BY c.archived,c.name`,[req.userId]);
+    res.set('Cache-Control','no-store').json(rows.map(r=>({...r,color:/^#[0-9a-f]{6}$/i.test(r.color||'')?r.color:'#64748b'})));
   }));
 };

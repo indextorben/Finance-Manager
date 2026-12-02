@@ -15,7 +15,7 @@ const verifyPassword=async(hash,password)=>{
 const app=express();
 app.disable('x-powered-by');
 app.use(helmet());
-app.use('/api/v1',createApiRouter({db,verifyPassword,loadDashboard:require('../services/dashboard-data').loadDashboard}));
+app.use('/api/v1',createApiRouter({db,verifyPassword,...(({loadDashboard,loadAccountBalances})=>({loadDashboard,loadAccountBalances}))(require('../services/dashboard-data'))}));
 
 // Wartet, bis die Web-App die Grundtabellen angelegt hat, und ergänzt die Token-Tabelle.
 async function prepare(attempt=1){

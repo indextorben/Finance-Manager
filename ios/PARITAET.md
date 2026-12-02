@@ -12,7 +12,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 | Navigation (Reiter + Mehr) | teilweise | `RootTabs.swift`; „Mehr“ noch leer |
 | Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Offen: eigener Zeitraum, Kontoauswahl/Währung, Widget-Layout |
 | Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Offen: Filter nach Konto/Kategorie/Zeitraum/Bereich in der Oberfläche (Endpunkt kann es), Duplikat-Filter |
-| Konten, Kategorien | offen | |
+| Konten, Kategorien | fertig (nur Ansicht) | unter „Mehr“; Konto-Detail mit Buchungen noch offen |
 | Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | offen | |
 | Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | offen | |
 | Anlegen/Bearbeiten (außer Erfassen einer Buchung) | offen | |
@@ -21,9 +21,10 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 - `FinanceManager/Design/Theme.swift`
 - `FinanceManager/Views/RootTabs.swift`
 - `FinanceManager/Core/DashboardModels.swift`
+- `FinanceManager/Core/ListModels.swift`, `Views/AccountsView.swift`
 - `FinanceManager/Core/TransactionModels.swift`, `Views/TransactionsModel.swift`, `Views/TransactionsView.swift`
 - `FinanceManager/Views/DashboardModel.swift`, `DashboardView.swift`, `DashboardParts.swift` (Swift Charts)
-- geändert, ebenfalls ungeprüft: `Core/APIClient.swift`, `Core/AppModel.swift` (nur `apiClient`), `App.swift`, `Views/EntryView.swift`, `Views/HistoryView.swift`, `Views/LoginView.swift`
+- geändert, ebenfalls ungeprüft: `Core/APIClient.swift`, `Core/AppModel.swift` (nur `apiClient`), `Views/RootTabs.swift`, `App.swift`, `Views/EntryView.swift`, `Views/HistoryView.swift`, `Views/LoginView.swift`
 
 (Alle übrigen Dateien liefen laut Nutzer bereits auf dem Gerät, bis auf die oben genannten Änderungen.)
 
@@ -38,3 +39,5 @@ Bestehend: `login`, `logout`, `bootstrap`, `POST/DELETE transactions`. Neue Endp
   Datumslogik wie `renderTransactionList` in der Web-App, 25 pro Seite, Suchtext wird für ILIKE maskiert. Tests in `tests/api.test.js`
   (401, Benutzer-ID im ersten Parameter, ungültige Filter ignoriert). Gegen echte PostgreSQL geprüft: Liste, Suche, Detail;
   ein zweiter Benutzer sieht weder Liste noch Detail des ersten (leer bzw. 404).
+- `GET /accounts` (gleiche Salden-Abfrage `loadAccountBalances` wie die Web-Seite) und `GET /categories` (mit Anzahl aktiver Buchungen).
+  Tests: 401 ohne Token, Benutzer-ID wird durchgereicht, keine fremden Spalten (`user_id`) in der Antwort. Gegen echte PostgreSQL geprüft.

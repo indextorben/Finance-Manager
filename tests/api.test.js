@@ -65,3 +65,24 @@ test('Buchungen: ohne Token 401, Liste und Detail nur mit eigener Benutzer-ID ab
   await request(app).get('/api/v1/transactions/3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b').set(...auth).expect(404);
   assert.deepEqual(calls.at(-1).params,['3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b','u1']);
 });
+
+test('Konten und Kategorien: ohne Token 401, Abfrage nur mit eigener Benutzer-ID',async()=>{
+  const none={query:async()=>({rows:[],rowCount:0})};
+  const bare=express().use('/api/v1',createApiRouter({db:none,verifyPassword:async()=>false}));
+  await request(bare).get('/api/v1/accounts').expect(401);
+  await request(bare).get('/api/v1/categories').expect(401);
+
+  const seen=[];
+  const db={query:async(sql,params)=>{
+    if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1};
+    seen.push(params);return{rows:[{id:'c',name:'Miete',kind:'expense',color:'javascript:x',icon:null,archived:false,uses:2}],rowCount:1};
+  }};
+  const loadAccountBalances=async(client,userId)=>{seen.push(['konten',userId]);return[{id:'a',name:'Giro',type:'bank',description:null,currency:'EUR',archived:false,opening_balance:'10.00',balance:'5.50',user_id:'u1'}]};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false,loadAccountBalances}));
+  const accounts=await request(app).get('/api/v1/accounts').set('Authorization','Bearer t').expect(200);
+  assert.equal(accounts.body[0].balance,5.5);
+  assert.equal(accounts.body[0].user_id,undefined);
+  const categories=await request(app).get('/api/v1/categories').set('Authorization','Bearer t').expect(200);
+  assert.equal(categories.body[0].color,'#64748b');
+  assert.deepEqual(seen.filter(p=>p.includes('u1')).length,2);
+});

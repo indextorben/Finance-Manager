@@ -61,6 +61,11 @@ struct APIClient: Sendable {
         return try decode(TransactionPage.self, from: await send("transactions?" + (components.percentEncodedQuery ?? "")))
     }
 
+    /// Allgemeiner lesender Abruf für die einfachen Listenseiten.
+    func get<T: Decodable & Sendable>(_ path: String, as type: T.Type) async throws -> T {
+        try decode(type, from: await send(path))
+    }
+
     func create(_ payload: PendingEntry.Payload) async throws {
         _ = try await send("transactions", method: "POST", body: JSONEncoder().encode(payload))
     }

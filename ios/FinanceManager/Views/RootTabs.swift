@@ -31,7 +31,10 @@ struct MoreItem: Identifiable {
 
 struct MoreView: View {
     /// Wird mit jeder fertigen Seite länger (Reihenfolge wie in `ios/PARITAET.md`).
-    private var items: [MoreItem] { [] }
+    private var items: [MoreItem] { [
+        MoreItem(id: "accounts", title: "Konten", icon: "building.columns", destination: AnyView(AccountsView())),
+        MoreItem(id: "categories", title: "Kategorien", icon: "tag", destination: AnyView(CategoriesView()))
+    ] }
 
     var body: some View {
         NavigationStack {
