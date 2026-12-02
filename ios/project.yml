@@ -18,8 +18,13 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSLocalNetworkUsageDescription: Die App verbindet sich im Heimnetz mit deinem Finance-Manager auf dem Raspberry Pi.
         NSAppTransportSecurity:
-          # Nur lokale Adressen dürfen ohne HTTPS angesprochen werden.
+          # Ohne HTTPS erlaubt sind nur lokale Namen sowie private und Tailscale-Adressen.
           NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            "100.64.0.0/10": { NSExceptionAllowsInsecureHTTPLoads: true } # Tailscale
+            "10.0.0.0/8": { NSExceptionAllowsInsecureHTTPLoads: true }
+            "172.16.0.0/12": { NSExceptionAllowsInsecureHTTPLoads: true }
+            "192.168.0.0/16": { NSExceptionAllowsInsecureHTTPLoads: true }
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.indextorben.financemanager
@@ -28,4 +33,4 @@ targets:
         CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

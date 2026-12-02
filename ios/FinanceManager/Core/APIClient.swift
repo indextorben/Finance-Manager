@@ -1,15 +1,14 @@
 import Foundation
 
 enum APIError: Error, LocalizedError {
-    case unreachable
+    case unreachable(String)
     case unauthorized(String)
     case rejected(String)
     case server(Int)
 
     var errorDescription: String? {
         switch self {
-        case .unreachable: "Der Raspberry Pi ist gerade nicht erreichbar."
-        case .unauthorized(let message), .rejected(let message): message
+        case .unreachable(let message), .unauthorized(let message), .rejected(let message): message
         case .server(let code): "Serverfehler (\(code))."
         }
     }
@@ -64,6 +63,19 @@ struct APIClient: Sendable {
         _ = try await send("logout", method: "POST")
     }
 
+    /// Sagt, woran die Verbindung gescheitert ist, statt nur „nicht erreichbar“.
+    private static func explain(_ error: Error, url: URL) -> String {
+        let target = "\(url.host() ?? "?"):\(url.port.map(String.init) ?? "Standardport")"
+        return switch (error as? URLError)?.code {
+        case .cannotConnectToHost: "Unter \(target) läuft kein Dienst. Ist „api“ auf dem Pi gestartet?"
+        case .timedOut: "\(target) antwortet nicht. Besteht die Verbindung zum Heimnetz oder zu Tailscale?"
+        case .cannotFindHost, .dnsLookupFailed: "Der Name \(url.host() ?? "?") wurde nicht gefunden."
+        case .appTransportSecurityRequiresSecureConnection: "iOS erlaubt zu dieser Adresse nur HTTPS. Bitte die IP-Adresse eintragen."
+        case .notConnectedToInternet: "Keine Netzwerkverbindung. Ist der Zugriff aufs lokale Netzwerk erlaubt?"
+        default: "Der Raspberry Pi ist gerade nicht erreichbar."
+        }
+    }
+
     private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         do { return try JSONDecoder().decode(type, from: data) }
         catch { throw APIError.rejected("Unerwartete Antwort. Ist das die richtige Adresse?") }
@@ -78,9 +90,9 @@ struct APIClient: Sendable {
 
         let data: Data, response: URLResponse
         do { (data, response) = try await Self.session.data(for: request) }
-        catch { throw APIError.unreachable }
+        catch { throw APIError.unreachable(Self.explain(error, url: baseURL)) }
 
-        guard let status = (response as? HTTPURLResponse)?.statusCode else { throw APIError.unreachable }
+        guard let status = (response as? HTTPURLResponse)?.statusCode else { throw APIError.unreachable("Keine gültige Antwort vom Raspberry Pi.") }
         if (200..<300).contains(status) { return data }
         let message = (try? JSONDecoder().decode([String: String].self, from: data))?["error"]
         switch status {

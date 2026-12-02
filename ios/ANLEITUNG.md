@@ -58,6 +58,7 @@ Ein Passwortwechsel in der Web-App meldet das iPhone ab.
 - Die Verbindung ist unverschlüsseltes HTTP und nur fürs Heimnetz gedacht.
   **Port 3001 nicht im Router freigeben.** Für Zugriff von unterwegs ein VPN wie
   Tailscale oder WireGuard nutzen. Bei Tailscale die IP des Pi (100.x.y.z) eintragen,
-  nicht den `.ts.net`-Namen: den blockiert iOS ohne HTTPS voraussichtlich.
+  nicht den `.ts.net`-Namen: den blockiert iOS ohne HTTPS voraussichtlich. Ohne HTTPS
+  freigegeben sind nur private Adressbereiche, Tailscale-IPs und lokale Namen.
 - Buchungen aus der App gelten als privat, ohne Steueranteil und bezahlt.
   Geschäftliche oder steuerrelevante Buchungen weiter in der Web-App erfassen.

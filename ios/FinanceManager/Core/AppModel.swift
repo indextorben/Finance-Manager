@@ -73,7 +73,7 @@ final class AppModel {
                 outbox.removeAll { $0.id == entry.id }
                 persistOutbox()
             } catch {
-                let apiError = error as? APIError ?? .unreachable
+                let apiError = error as? APIError ?? .unreachable(error.localizedDescription)
                 guard let index = outbox.firstIndex(where: { $0.id == entry.id }) else { continue }
                 outbox[index].attempts += 1
                 let decision = SyncPolicy.decide(after: apiError, attempts: outbox[index].attempts)
