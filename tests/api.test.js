@@ -215,3 +215,16 @@ test('Profil ändern: 401, 422 bei ungültigen Angaben, Update nur für die eige
   assert.equal(update.params[4],'u1');
   assert.ok(!/role/.test(update.sql),'Rolle ist über die App nicht änderbar');
 });
+
+test('Buchungsliste: Duplikat-Filter und Zeitraum bleiben parametrisiert',async()=>{
+  const calls=[];
+  const db={query:async(sql,params)=>{
+    if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1};
+    calls.push({sql,params});return/count\(\*\)/.test(sql)?{rows:[{n:0}],rowCount:1}:{rows:[],rowCount:0};
+  }};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false}));
+  await request(app).get("/api/v1/transactions?duplicates=1&start=2026-01-01&end=2026-12-31&category=none&scope=business").set('Authorization','Bearer t').expect(200);
+  assert.match(calls[0].sql,/EXISTS\(SELECT 1 FROM transactions d/);
+  assert.deepEqual(calls[0].params,['u1','business','2026-01-01','2026-12-31']);
+  assert.ok(!calls[0].sql.includes('2026-01-01'));
+});

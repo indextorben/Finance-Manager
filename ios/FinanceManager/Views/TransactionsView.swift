@@ -1,69 +1,131 @@
 import SwiftUI
 
-/// Buchungsliste wie die Seiten Einnahmen/Ausgaben/Transaktionen der Web-App.
+/// Reiter „Buchungen“.
 struct TransactionsView: View {
+    var body: some View {
+        NavigationStack { TransactionsList(initial: TransactionFilter(), title: "Buchungen") }
+    }
+}
+
+/// Buchungsliste wie die Seiten Einnahmen/Ausgaben/Transaktionen der Web-App (auch für ein einzelnes Konto).
+struct TransactionsList: View {
     @Environment(AppModel.self) private var app
     @State private var model = TransactionsModel()
+    @State private var showFilters = false
+    let initial: TransactionFilter
+    let title: String
 
-    private static let statuses = ["paid", "open", "overdue", "draft", "cancelled"]
+    var body: some View {
+        List {
+            Section {
+                Picker("Art", selection: $model.filter.type) {
+                    Text("Alle").tag(EntryType?.none)
+                    Text("Einnahmen").tag(EntryType?.some(.income))
+                    Text("Ausgaben").tag(EntryType?.some(.expense))
+                }
+                .pickerStyle(.segmented)
+            }
+            .listRowBackground(Color.clear)
+            if let error = model.error {
+                Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted)
+            }
+            Section {
+                ForEach(model.rows) { item in
+                    NavigationLink(value: item) { TransactionLine(item: item) }
+                }
+                if model.canLoadMore {
+                    ProgressView().frame(maxWidth: .infinity)
+                        .task { await model.loadNext(using: app.apiClient) }
+                }
+            } footer: {
+                if model.total > 0 { Text("\(model.total) Buchungen") }
+            }
+        }
+        .themedList()
+        .overlay {
+            if model.rows.isEmpty && !model.isLoading && model.error == nil {
+                ContentUnavailableView("Keine Buchungen", systemImage: "tray",
+                                       description: Text("Für diese Auswahl gibt es nichts zu sehen."))
+            }
+        }
+        .navigationTitle(title)
+        .navigationDestination(for: ServerTransaction.self) { item in
+            TransactionDetailView(item: item) { await model.reload(using: app.apiClient) }
+        }
+        .searchable(text: $model.filter.search, prompt: "Beschreibung, Händler, Referenz")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Filter", systemImage: model.filter.activeCount > 0
+                       ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle") { showFilters = true }
+                    .accessibilityValue(model.filter.activeCount > 0 ? "\(model.filter.activeCount) aktiv" : "")
+            }
+        }
+        .sheet(isPresented: $showFilters) { TransactionFilterSheet(filter: $model.filter) }
+        .refreshable { await model.reload(using: app.apiClient) }
+        .onAppear { if model.filter == TransactionFilter() { model.filter = initial } }
+        .task(id: model.filter) {
+            // Kleine Verzögerung, damit nicht bei jedem Buchstaben angefragt wird.
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await model.reload(using: app.apiClient)
+        }
+    }
+}
+
+struct TransactionFilterSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @Binding var filter: TransactionFilter
 
     var body: some View {
         NavigationStack {
-            List {
+            Form {
                 Section {
-                    Picker("Art", selection: $model.filter.type) {
-                        Text("Alle").tag(EntryType?.none)
-                        Text("Einnahmen").tag(EntryType?.some(.income))
-                        Text("Ausgaben").tag(EntryType?.some(.expense))
+                    Picker("Status", selection: $filter.status) {
+                        Text("Alle Status").tag(String?.none)
+                        ForEach(Choices.statuses, id: \.key) { Text($0.title).tag(String?.some($0.key)) }
                     }
-                    .pickerStyle(.segmented)
+                    Picker("Bereich", selection: $filter.scope) {
+                        Text("Alle").tag(String?.none)
+                        Text("Privat").tag(String?.some("private"))
+                        Text("Geschäftlich").tag(String?.some("business"))
+                    }
+                    Picker("Konto", selection: $filter.account) {
+                        Text("Alle Konten").tag(String?.none)
+                        ForEach(app.data?.accounts ?? []) { Text($0.name).tag(String?.some($0.id)) }
+                    }
+                    Picker("Kategorie", selection: $filter.category) {
+                        Text("Alle Kategorien").tag(String?.none)
+                        Text("Ohne Kategorie").tag(String?.some("none"))
+                        ForEach(app.data?.categories ?? []) { Text($0.name).tag(String?.some($0.id)) }
+                    }
                 }
-                .listRowBackground(Color.clear)
-                if let error = model.error {
-                    Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted)
+                Section("Zeitraum") {
+                    optionalDate("Von", $filter.start)
+                    optionalDate("Bis", $filter.end)
                 }
+                Section { Toggle("Nur mögliche Duplikate", isOn: $filter.duplicatesOnly) }
                 Section {
-                    ForEach(model.rows) { item in
-                        NavigationLink(value: item) { TransactionLine(item: item) }
+                    Button("Filter zurücksetzen", role: .destructive) {
+                        let keep = filter.search
+                        filter = TransactionFilter()
+                        filter.search = keep
                     }
-                    if model.canLoadMore {
-                        ProgressView().frame(maxWidth: .infinity)
-                            .task { await model.loadNext(using: app.apiClient) }
-                    }
-                } footer: {
-                    if model.total > 0 { Text("\(model.total) Buchungen") }
                 }
             }
             .themedList()
-            .overlay {
-                if model.rows.isEmpty && !model.isLoading && model.error == nil {
-                    ContentUnavailableView("Keine Buchungen", systemImage: "tray",
-                                           description: Text("Für diese Auswahl gibt es nichts zu sehen."))
-                }
-            }
-            .navigationTitle("Buchungen")
-            .navigationDestination(for: ServerTransaction.self) { item in
-                TransactionDetailView(item: item) { await model.reload(using: app.apiClient) }
-            }
-            .searchable(text: $model.filter.search, prompt: "Beschreibung, Händler, Referenz")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Picker("Status", selection: $model.filter.status) {
-                        Text("Alle Status").tag(String?.none)
-                        ForEach(Self.statuses, id: \.self) { key in
-                            Text(ServerTransactionStatus.title(key)).tag(String?.some(key))
-                        }
-                    }
-                    .pickerStyle(.menu)
-                }
-            }
-            .refreshable { await model.reload(using: app.apiClient) }
-            .task(id: model.filter) {
-                // Kleine Verzögerung, damit nicht bei jedem Buchstaben angefragt wird.
-                try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled else { return }
-                await model.reload(using: app.apiClient)
-            }
+            .navigationTitle("Filter")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Fertig") { dismiss() } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder private func optionalDate(_ title: String, _ binding: Binding<Date?>) -> some View {
+        Toggle(title, isOn: Binding(get: { binding.wrappedValue != nil }, set: { binding.wrappedValue = $0 ? .now : nil }))
+        if let value = binding.wrappedValue {
+            DatePicker(title, selection: Binding(get: { value }, set: { binding.wrappedValue = $0 }), displayedComponents: .date)
+                .labelsHidden()
         }
     }
 }

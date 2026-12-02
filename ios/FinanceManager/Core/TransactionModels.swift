@@ -47,11 +47,28 @@ struct TransactionFilter: Equatable, Sendable {
     var type: EntryType?
     var status: String?
     var search = ""
+    var account: String?
+    var category: String?
+    var scope: String?
+    var start: Date?
+    var end: Date?
+    var duplicatesOnly = false
+
+    /// Anzahl der gesetzten Zusatzfilter (für die Anzeige am Filter-Knopf).
+    var activeCount: Int {
+        [account != nil, category != nil, scope != nil, start != nil, end != nil, duplicatesOnly].filter { $0 }.count
+    }
 
     var query: [URLQueryItem] {
         var items: [URLQueryItem] = []
         if let type { items.append(.init(name: "type", value: type.rawValue)) }
         if let status { items.append(.init(name: "status", value: status)) }
+        if let account { items.append(.init(name: "account", value: account)) }
+        if let category { items.append(.init(name: "category", value: category)) }
+        if let scope { items.append(.init(name: "scope", value: scope)) }
+        if let start { items.append(.init(name: "start", value: Day.wireFormat(start))) }
+        if let end { items.append(.init(name: "end", value: Day.wireFormat(end))) }
+        if duplicatesOnly { items.append(.init(name: "duplicates", value: "1")) }
         let trimmed = search.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty { items.append(.init(name: "q", value: trimmed)) }
         return items

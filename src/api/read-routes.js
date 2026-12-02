@@ -41,6 +41,7 @@ module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccoun
       params.push(like);const n=params.length;
       where.push(`(t.description ILIKE $${n} OR COALESCE(t.merchant,'') ILIKE $${n} OR COALESCE(t.reference,'') ILIKE $${n})`);
     }
+    if(q.duplicates==='1')where.push("EXISTS(SELECT 1 FROM transactions d WHERE d.user_id=t.user_id AND NOT d.archived AND d.id<>t.id AND d.type=t.type AND d.tx_date=t.tx_date AND d.gross_amount=t.gross_amount AND lower(btrim(d.description))=lower(btrim(t.description)))");
     const filter=where.join(' AND ');
     const total=(await db.query(`SELECT count(*)::int AS n FROM transactions t WHERE ${filter}`,params)).rows[0].n;
     const pages=Math.max(1,Math.ceil(total/PAGE_SIZE));

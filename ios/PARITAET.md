@@ -11,8 +11,8 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 | Design/Style-Guide | teilweise | `Design/Theme.swift`; Erfassen, Verlauf, Anmeldung umgestellt |
 | Navigation (Reiter + Mehr) | teilweise | `RootTabs.swift`; „Mehr“ noch leer |
 | Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Zeitraum (auch eigener), Konto und Währung wählbar (ungeprüft). Offen: Widget-Layout |
-| Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Offen: Filter nach Konto/Kategorie/Zeitraum/Bereich in der Oberfläche (Endpunkt kann es), Duplikat-Filter |
-| Konten, Kategorien | fertig (nur Ansicht) | unter „Mehr“; Konto-Detail mit Buchungen noch offen |
+| Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Filter-Blatt: Konto, Kategorie, Zeitraum, Bereich, Status, Duplikate (ungeprüft) |
+| Konten, Kategorien | fertig | unter „Mehr“; Konto-Detail = Buchungsliste des Kontos |
 | Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: nur Angaben, keine Datei-Vorschau/-Download. Währung bei diesen Listen fest EUR (Server liefert sie nicht mit) |
 | Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | teilweise | Nur Ansicht. Import: die Web-Seite zeigt nur ein Upload-Formular, hier die Liste vorhandener Importe (Tabelle `imports`). Benutzer und Updates nur für Administratoren (Server prüft Rolle, App blendet sie sonst aus). Updates: Status wird im API-Dienst ermittelt, nicht im Web-Prozess (siehe unten) |
 | Anlegen/Bearbeiten | teilweise | Fertig (ungeprüft): Buchung bearbeiten/archivieren, Konto anlegen/archivieren, Kategorie anlegen/bearbeiten/(de)aktivieren, Wiederkehrende anlegen/bearbeiten/pausieren/löschen. Offen: Belege-Upload, Import, Konto-Profil/Passwort. Rechnung anlegen und Stammdaten anlegen/löschen sind fertig (ungeprüft); Rechnungen bearbeiten gibt es auch in der Web-App nicht |

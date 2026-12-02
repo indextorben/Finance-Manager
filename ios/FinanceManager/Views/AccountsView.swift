@@ -10,6 +10,9 @@ struct AccountsView: View {
         List {
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
             ForEach(list.items) { account in
+                NavigationLink {
+                    TransactionsList(initial: { var f = TransactionFilter(); f.account = account.id; return f }(), title: account.name)
+                } label: {
                 HStack(spacing: 12) {
                     Image(systemName: account.icon)
                         .frame(width: 40, height: 40)
@@ -27,6 +30,7 @@ struct AccountsView: View {
                 }
                 .opacity(account.archived ? 0.6 : 1)
                 .accessibilityElement(children: .combine)
+                }
                 .swipeActions {
                     if !account.archived {
                         Button("Archivieren") {
