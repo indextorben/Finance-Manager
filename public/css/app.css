@@ -10,3 +10,15 @@ input[data-money]{font-variant-numeric:tabular-nums}
 
 /* Explicit and system themes share the existing Bootstrap theme attribute. */
 html[data-bs-theme="dark"] body{--ink:#e8edf7;--muted:#9caec5;background:#101722}html[data-bs-theme="dark"] :is(.topbar,.sidebar,.card){background:#18212f;border-color:#2d394c}html[data-bs-theme="dark"] .navbar-brand{color:#e8edf7!important}html[data-bs-theme="dark"] .searchbox{background:#202c3d;border-color:#2d394c;color:#9caec5}html[data-bs-theme="dark"] .sidebar .nav-link{color:#aeb8ca}html[data-bs-theme="dark"] .sidebar .nav-link:hover{background:#202c3d;color:#fff}html[data-bs-theme="dark"] .sidebar .nav-link.active{background:#203657;color:#8aaeed}
+
+/* Income and expense lists use the app's dark surfaces instead of Bootstrap gray. */
+html[data-bs-theme="dark"] .transaction-list .table{
+  --bs-table-bg:transparent;
+  --bs-table-color:var(--ink);
+  --bs-table-hover-color:var(--ink);
+  --bs-table-hover-bg:rgba(37,99,235,.1);
+  --bs-table-border-color:#2d394c;
+}
+html[data-bs-theme="dark"] .transaction-list .table>:not(caption)>*>*{border-bottom-color:var(--bs-table-border-color)}
+html[data-bs-theme="dark"] .transaction-filters :is(.form-control,.form-select){background-color:#101722;border-color:#2d394c;color:var(--ink)}
+html[data-bs-theme="dark"] .transaction-filters :is(.form-control,.form-select):focus{border-color:#8ab4ff}

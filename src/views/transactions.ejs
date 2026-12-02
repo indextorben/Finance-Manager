@@ -41,7 +41,7 @@
   </div>
 <% } %>
 
-<form class="card card-body mb-3">
+<form class="card card-body mb-3<%= section!=='all'?' transaction-filters':'' %>">
   <div class="row g-2">
     <input type="hidden" name="sort" value="<%= sort %>">
     <% if(filter.duplicates==='1'){ %><input type="hidden" name="duplicates" value="1"><% } %>
@@ -59,7 +59,7 @@
   </div>
 </form>
 
-<div class="card">
+<div class="card<%= section!=='all'?' transaction-list':'' %>">
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead><tr><th><a class="text-decoration-none text-reset d-inline-flex align-items-center gap-1" href="<%= sortLink(sort==='asc'?'desc':'asc') %>" title="<%= sort==='asc'?'Neueste zuerst':'Älteste zuerst' %>" aria-label="Nach Datum sortieren – <%= sort==='asc'?'neueste zuerst':'älteste zuerst' %>">Datum <i class="bi bi-caret-<%= sort==='asc'?'up':'down' %>-fill small"></i></a></th><th>Typ</th><th>Beschreibung</th><th>Kategorie</th><th>Konto</th><th class="text-end">Betrag</th><th>Status</th><th><span class="visually-hidden">Aktionen</span></th></tr></thead>
