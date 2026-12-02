@@ -128,20 +128,12 @@ struct PrimaryButtonStyle: ButtonStyle {
 
 struct CardListStyle: ViewModifier {
     func body(content: Content) -> some View {
+        // listRowBackground wirkt nur auf Zeilen, nicht auf der Liste selbst; darum die gruppierte Liste mit
+        // abgerundeter Kartenfläche (Zeilenfarbe kommt vom System, hell/dunkel automatisch).
         content
-            .listStyle(.plain)
+            .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .listRowSeparator(.hidden)
-            .listSectionSeparator(.hidden)
-            .listRowSeparatorTint(.clear)
-            .listRowSpacing(8)
-            .contentMargins(.horizontal, 16, for: .scrollContent)
-            .listRowBackground(
-                RoundedRectangle(cornerRadius: Theme.cardRadius)
-                    .fill(Theme.surface)
-                    .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.border, lineWidth: 1))
-            )
     }
 }
 
