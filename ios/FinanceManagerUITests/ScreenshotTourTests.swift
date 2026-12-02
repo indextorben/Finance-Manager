@@ -16,7 +16,7 @@ final class ScreenshotTourTests: XCTestCase {
     private func tour(style: String) throws {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
-        if style == "dark" { app.launchArguments += ["-AppleInterfaceStyle", "Dark"] }
+        XCUIDevice.shared.appearance = style == "dark" ? .dark : .light
         app.launch()
 
         guard let server = env["FM_SERVER"], let user = env["FM_USER"], let password = env["FM_PASSWORD"] else {

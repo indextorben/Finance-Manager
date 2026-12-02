@@ -71,6 +71,7 @@ jobs:
       - name: Ergebnisse sammeln
         if: always()
         run: |
+          rm -rf ios/ci-ergebnisse
           mkdir -p ios/ci-ergebnisse
           cp build.log tour.log api.log ios/ci-ergebnisse/ 2>/dev/null || true
           cp -R "$RUNNER_TEMP/shots" ios/ci-ergebnisse/ 2>/dev/null || true
@@ -81,7 +82,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f ios/ci-ergebnisse
+          git add -A -f ios/ci-ergebnisse
           git diff --cached --quiet && exit 0
           git commit -qm "iOS-CI: Ergebnisse des Laufs ${{ github.run_id }} [skip ci]"
           for i in 1 2 3; do git pull -q --rebase origin feature/ios-parity && git push -q origin HEAD:feature/ios-parity && break; sleep 5; done
