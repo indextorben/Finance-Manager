@@ -228,3 +228,41 @@ test('Buchungsliste: Duplikat-Filter und Zeitraum bleiben parametrisiert',async(
   assert.deepEqual(calls[0].params,['u1','business','2026-01-01','2026-12-31']);
   assert.ok(!calls[0].sql.includes('2026-01-01'));
 });
+
+test('Belege: Upload prüft Inhalt und Besitz, Download nur eigene Belege',async()=>{
+  const fs=require('fs'),os=require('os'),path=require('path');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'belege-'));
+  const ID='3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b';
+  const bare=express().use('/api/v1',createApiRouter({db:{query:async()=>({rows:[],rowCount:0})},verifyPassword:async()=>false,uploadDir:dir}));
+  await request(bare).post('/api/v1/receipts').attach('file',Buffer.from('%PDF-1.4'),'a.pdf').expect(401);
+  await request(bare).get(`/api/v1/receipts/${ID}/file`).expect(401);
+
+  let ownsTransaction=true,stored=null;
+  const db={query:async(sql,params)=>{
+    if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1};
+    if(/FROM transactions WHERE id/.test(sql))return{rows:[],rowCount:ownsTransaction?1:0};
+    if(/INSERT INTO receipts/.test(sql)){stored=params;return{rows:[{id:'r1'}],rowCount:1}}
+    if(/FROM receipts WHERE id/.test(sql))return params[1]==='u1'&&stored?{rows:[{stored_name:stored[3],mime_type:stored[4],original_name:stored[2]}],rowCount:1}:{rows:[],rowCount:0};
+    return{rows:[],rowCount:1};
+  }};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false,uploadDir:dir}));
+  const h=['Authorization','Bearer t'];
+  await request(app).post('/api/v1/receipts').set(...h).expect(422);
+  await request(app).post('/api/v1/receipts').set(...h).attach('file',Buffer.from('<?php echo 1;'),{filename:'x.pdf',contentType:'application/pdf'}).expect(422);
+  assert.deepEqual(fs.readdirSync(dir),[]);
+  ownsTransaction=false;
+  await request(app).post('/api/v1/receipts').set(...h).field('transactionId',ID).attach('file',Buffer.from('%PDF-1.4 test'),'a.pdf').expect(422);
+  await request(app).post('/api/v1/receipts').set(...h).field('transactionId','kaputt').attach('file',Buffer.from('%PDF-1.4 test'),'a.pdf').expect(422);
+  assert.deepEqual(fs.readdirSync(dir),[]);
+  ownsTransaction=true;
+  await request(app).post('/api/v1/receipts').set(...h).field('transactionId',ID).attach('file',Buffer.from('%PDF-1.4 test'),'../../etc/passwd.pdf').expect(201);
+  assert.equal(fs.readdirSync(dir).length,1);
+  assert.match(stored[3],/^[0-9a-f-]{36}\.pdf$/);
+  assert.equal(stored[2],'passwd.pdf');          // kein Pfad im Anzeigenamen
+  const file=await request(app).get(`/api/v1/receipts/${ID}/file`).set(...h).expect(200);
+  assert.equal(file.headers['content-type'].split(';')[0],'application/pdf');
+  assert.equal(file.headers['x-content-type-options'],'nosniff');
+  const other=express().use('/api/v1',createApiRouter({db:{query:async(sql)=>/UPDATE api_tokens/.test(sql)?{rows:[{id:'k',user_id:'u2',role:'USER',currency:'EUR'}],rowCount:1}:{rows:[],rowCount:0}},verifyPassword:async()=>false,uploadDir:dir}));
+  await request(other).get(`/api/v1/receipts/${ID}/file`).set(...h).expect(404);
+  fs.rmSync(dir,{recursive:true,force:true});
+});

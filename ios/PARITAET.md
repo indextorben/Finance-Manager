@@ -13,7 +13,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 | Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Zeitraum (auch eigener), Konto und Währung wählbar (ungeprüft). Offen: Widget-Layout |
 | Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Filter-Blatt: Konto, Kategorie, Zeitraum, Bereich, Status, Duplikate (ungeprüft) |
 | Konten, Kategorien | fertig | unter „Mehr“; Konto-Detail = Buchungsliste des Kontos |
-| Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: nur Angaben, keine Datei-Vorschau/-Download. Währung bei diesen Listen fest EUR (Server liefert sie nicht mit) |
+| Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: Ansehen (Bild/PDF) und Hochladen (Foto/Datei, ohne Zuordnung zu einer Buchung) – ungeprüft. Währung bei diesen Listen fest EUR (Server liefert sie nicht mit) |
 | Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | teilweise | Nur Ansicht. Import: die Web-Seite zeigt nur ein Upload-Formular, hier die Liste vorhandener Importe (Tabelle `imports`). Benutzer und Updates nur für Administratoren (Server prüft Rolle, App blendet sie sonst aus). Updates: Status wird im API-Dienst ermittelt, nicht im Web-Prozess (siehe unten) |
 | Anlegen/Bearbeiten | teilweise | Fertig (ungeprüft): Buchung bearbeiten/archivieren, Konto anlegen/archivieren, Kategorie anlegen/bearbeiten/(de)aktivieren, Wiederkehrende anlegen/bearbeiten/pausieren/löschen. Offen: Belege-Upload, Import, Konto-Profil/Passwort. Rechnung anlegen und Stammdaten anlegen/löschen sind fertig (ungeprüft); Rechnungen bearbeiten gibt es auch in der Web-App nicht |
 
@@ -21,6 +21,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 - `FinanceManager/Design/Theme.swift`
 - `FinanceManager/Views/RootTabs.swift`
 - `FinanceManager/Core/DashboardModels.swift`
+- `FinanceManager/Views/ReceiptViews.swift` (PhotosPicker, fileImporter, PDFKit)
 - `FinanceManager/Core/WriteModels.swift`, `Views/FormScaffold.swift`, `Views/TransactionEditView.swift`, `Views/MasterEditViews.swift`
 - `FinanceManager/Core/AdminModels.swift`, `Views/AdminViews.swift`
 - `FinanceManager/Core/FinanceListModels.swift`, `Views/FinanceListViews.swift`
@@ -63,3 +64,6 @@ Tests: 401 ohne Token, 422 bei ungültiger Eingabe, 404 bei fremdem Datensatz (M
 Noch ohne Endpunkt: Rechnungen, Belege (Upload), Import, Stammdaten, Konto/Passwort, Benutzerverwaltung, Updates auslösen.
 - `POST /invoices`, `POST /master/:kind`, `DELETE /master/:kind/:id` (Kunden/Lieferanten werden gelöscht, Projekte archiviert, wie in der Web-App).
   Tests (401, 422, fremder Kunde → 422, fremder Datensatz → 404) und echte PostgreSQL geprüft.
+- `POST /receipts` (multipart) und `GET /receipts/:id/file`: Inhalt wird an den ersten Bytes geprüft (PDF/JPEG/PNG, der gemeldete Typ zählt nicht),
+  Zufallsname + Endung, Anzeigename ohne Pfad, Größenlimit `UPLOAD_MAX_MB`, Zuordnung nur zu eigenen Buchungen (strenger als die Web-App),
+  Download nur eigene Belege mit `nosniff`. Tests mit temporärem Ordner; mit echter PostgreSQL und `curl` geprüft (Upload, falsche Datei, fremde Buchung, fremder Download).

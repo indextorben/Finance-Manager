@@ -77,6 +77,24 @@ struct APIClient: Sendable {
         _ = try await send(path, method: method)
     }
 
+    /// Lädt eine Datei (Beleg) per multipart/form-data hoch.
+    func upload(_ path: String, file: Data, filename: String, mimeType: String) async throws {
+        let boundary = "fm-" + UUID().uuidString
+        var body = Data()
+        body.append(Data("--\(boundary)\r\n".utf8))
+        let safeName = filename.replacingOccurrences(of: "\"", with: "_").replacingOccurrences(of: "\r", with: "_").replacingOccurrences(of: "\n", with: "_")
+        body.append(Data("Content-Disposition: form-data; name=\"file\"; filename=\"\(safeName)\"\r\n".utf8))
+        body.append(Data("Content-Type: \(mimeType)\r\n\r\n".utf8))
+        body.append(file)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        _ = try await send(path, method: "POST", body: body, contentType: "multipart/form-data; boundary=\(boundary)")
+    }
+
+    /// Lädt rohe Daten (z. B. eine Beleg-Datei).
+    func download(_ path: String) async throws -> Data {
+        try await send(path)
+    }
+
     func create(_ payload: PendingEntry.Payload) async throws {
         _ = try await send("transactions", method: "POST", body: JSONEncoder().encode(payload))
     }
@@ -107,11 +125,11 @@ struct APIClient: Sendable {
         catch { throw APIError.rejected("Unerwartete Antwort. Ist das die richtige Adresse?") }
     }
 
-    private func send(_ path: String, method: String = "GET", body: Data? = nil) async throws -> Data {
+    private func send(_ path: String, method: String = "GET", body: Data? = nil, contentType: String = "application/json") async throws -> Data {
         var request = URLRequest(url: baseURL.appending(path: "api/v1/\(path)"))
         request.httpMethod = method
         request.httpBody = body
-        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        if body != nil { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
 
         let data: Data, response: URLResponse

@@ -119,24 +119,6 @@ struct InvoicesView: View {
     }
 }
 
-struct ReceiptsView: View {
-    var body: some View {
-        ListPage(title: "Belege", emptyTitle: "Keine Belege", icon: "paperclip",
-                 list: RemoteList<ReceiptInfo>(path: "receipts")) { item in
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.originalName).foregroundStyle(Theme.text)
-                Text([Day.display(item.created), item.transactionDescription, item.sizeBytes.map { Self.size($0) }]
-                    .compactMap { $0 }.joined(separator: " · "))
-                    .font(.footnote).foregroundStyle(Theme.muted)
-            }
-        }
-    }
-
-    private static func size(_ bytes: Double) -> String {
-        Int64(bytes).formatted(.byteCount(style: .file).locale(Locale(identifier: "de_DE")))
-    }
-}
-
 struct TaxView: View {
     @Environment(AppModel.self) private var app
     @State private var overview: TaxOverview?

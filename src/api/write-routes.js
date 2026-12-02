@@ -1,5 +1,7 @@
 // Schreibende Endpunkte der iPhone-App. Regeln wie in der Web-App (src/app.js): gleiche
 // Prüfungen, Besitzprüfung über user_id, Audit-Einträge, Beträge über utils/amount.
+const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const multer=require('multer');
 const {parseAmount,parseOptionalAmount}=require('../utils/amount');
 const {isUuid}=require('./validate');
 const {validDate}=require('../services/dashboard-finance');
@@ -8,9 +10,18 @@ const STATUSES=['paid','open','overdue','draft','cancelled'];
 const FREQUENCIES=['weekly','monthly','quarterly','yearly'];
 const ACCOUNT_TYPES=['bank','savings','credit_card','paypal','cash','clearing'];
 const CATEGORY_ICONS=['tag','cart3','basket2','house-door','lightning-charge','car-front','bus-front','fuel-pump','heart-pulse','film','controller','phone','wifi','bag','cup-hot','airplane','book','shield-check','cash-stack','graph-up-arrow','gift','three-dots'];
+// Dateityp anhand der ersten Bytes bestimmen; der vom Gerät gemeldete Typ wird nicht geglaubt.
+const sniff=buffer=>{
+  if(buffer.length>=5&&buffer.subarray(0,5).toString('latin1')==='%PDF-')return{mime:'application/pdf',ext:'.pdf'};
+  if(buffer.length>=3&&buffer[0]===0xff&&buffer[1]===0xd8&&buffer[2]===0xff)return{mime:'image/jpeg',ext:'.jpg'};
+  if(buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])))return{mime:'image/png',ext:'.png'};
+  return null;
+};
 const optUuid=v=>v==null||v===''?null:v;
 
-module.exports=function writeRoutes(router,{db,wrap,fail,audit}){
+module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.join(process.cwd(),'uploads')}){
+  const maxBytes=(Number(process.env.UPLOAD_MAX_MB)||10)*1024*1024;
+  const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:maxBytes,files:1,fields:5}});
   const owns=async(table,id,userId)=>id==null||(await db.query(`SELECT 1 FROM ${table} WHERE id=$1 AND user_id=$2`,[id,userId])).rowCount>0;
 
   // --- Buchung ändern (wie POST /transactions/:id/update) ---
@@ -195,5 +206,33 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit}){
     }
     await audit(req,req.userId,'account.profile','user',req.userId,{source:'ios'});
     res.status(204).end();
+  }));
+
+  // --- Beleg hochladen (wie POST /receipts, strenger: Inhaltsprüfung, Besitzprüfung der Buchung) ---
+  router.post('/receipts',(req,res,next)=>upload.single('file')(req,res,err=>{
+    if(!err)return next();
+    if(err.code==='LIMIT_FILE_SIZE')return fail(res,413,'Die Datei ist zu groß.');
+    return fail(res,422,'Ungültiger Upload.');
+  }),wrap(async(req,res)=>{
+    if(!req.file||!req.file.buffer.length)return fail(res,422,'Keine Datei ausgewählt.');
+    const kind=sniff(req.file.buffer);
+    if(!kind)return fail(res,422,'Nur PDF-, JPEG- und PNG-Dateien sind erlaubt.');
+    const transactionId=optUuid(req.body?.transactionId);
+    if(transactionId!==null&&!isUuid(transactionId))return fail(res,422,'Ungültige Auswahl.');
+    if(transactionId!==null&&!(await db.query('SELECT 1 FROM transactions WHERE id=$1 AND user_id=$2 AND NOT archived',[transactionId,req.userId])).rowCount)return fail(res,422,'Unbekannte Buchung.');
+    const stored=crypto.randomUUID()+kind.ext;
+    // Anzeigename: nur der Dateiname, ohne Pfad und Steuerzeichen.
+    const original=path.basename(String(req.file.originalname||'Beleg')).replace(/[\u0000-\u001f\u007f]/g,'').slice(0,200)||'Beleg';
+    await fs.promises.mkdir(uploadDir,{recursive:true});
+    const target=path.join(uploadDir,stored);
+    await fs.promises.writeFile(target,req.file.buffer,{flag:'wx',mode:0o640});
+    try{
+      const r=await db.query('INSERT INTO receipts(user_id,transaction_id,original_name,stored_name,mime_type,size_bytes) VALUES($1,$2::uuid,$3,$4,$5,$6) RETURNING id',[req.userId,transactionId,original,stored,kind.mime,req.file.size]);
+      await audit(req,req.userId,'receipt.upload','receipt',r.rows[0].id,{source:'ios'});
+      res.status(201).json({id:r.rows[0].id});
+    }catch(error){
+      await fs.promises.unlink(target).catch(()=>{});
+      throw error;
+    }
   }));
 };

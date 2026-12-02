@@ -1,13 +1,14 @@
 // Lesende Endpunkte der iPhone-App. Jede Abfrage ist wie die entsprechende Web-Seite
 // auf den angemeldeten Benutzer (req.userId) beschränkt und parametrisiert.
 const {PERIODS,validDate}=require('../services/dashboard-finance');
+const fs=require('fs'),path=require('path');
 const {isUuid}=require('./validate');
 
 const PAGE_SIZE=25;
 const TX_COLUMNS=`t.id,t.type,to_char(t.tx_date,'YYYY-MM-DD') AS date,to_char(t.payment_date,'YYYY-MM-DD') AS payment_date,t.description,t.merchant,t.reference,t.notes,t.invoice_number,t.payment_method,t.net_amount::float8 AS net,t.tax_amount::float8 AS tax,t.gross_amount::float8 AS gross,t.status,t.scope,t.tax_relevant,t.account_id,a.name AS account,a.currency,t.category_id,c.name AS category`;
 const TX_FROM='FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id AND a.user_id=t.user_id LEFT JOIN categories c ON c.id=t.category_id AND c.user_id=t.user_id';
 
-module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccountBalances,updateChecker}){
+module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccountBalances,updateChecker,uploadDir=path.join(process.cwd(),'uploads')}){
   const admin=(req,res,next)=>req.role==='ADMIN'?next():fail(res,403,'Keine Berechtigung.');
   const MASTER={customers:'customers',suppliers:'suppliers',projects:'projects'};
   // Gleiche Zahlenlogik wie die Web-Seite „Finanzübersicht“ (loadDashboard); Funktionen
@@ -135,5 +136,16 @@ module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccoun
   router.get('/imports',wrap(async(req,res)=>{
     const {rows}=await db.query(`SELECT id,filename,status,to_char(created_at,'YYYY-MM-DD') AS created FROM imports WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100`,[req.userId]);
     res.set('Cache-Control','no-store').json(rows);
+  }));
+
+  // Beleg-Datei wie GET /receipts/:id/file; nur eigene Belege, Dateiname muss UUID + bekannte Endung sein.
+  router.get('/receipts/:id/file',wrap(async(req,res)=>{
+    if(!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');
+    const {rows:[r]}=await db.query('SELECT stored_name,mime_type,original_name FROM receipts WHERE id=$1 AND user_id=$2',[req.params.id,req.userId]);
+    if(!r||!/^[0-9a-f-]{36}\.(pdf|jpg|png)$/i.test(r.stored_name||''))return fail(res,404,'Nicht gefunden.');
+    const file=path.join(uploadDir,r.stored_name);
+    if(!fs.existsSync(file))return fail(res,404,'Die Datei ist nicht mehr vorhanden.');
+    res.type(r.mime_type).set({'Content-Disposition':`inline; filename*=UTF-8''${encodeURIComponent(r.original_name)}`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});
+    res.sendFile(file);
   }));
 };
