@@ -17,6 +17,8 @@ final class AppModel {
 
     var isSignedIn: Bool { token != nil }
 
+    var apiClient: APIClient? { client }
+
     private var client: APIClient? {
         APIClient.serverURL(from: serverAddress).map { APIClient(baseURL: $0, token: token) }
     }

@@ -11,7 +11,7 @@ const hashToken=token=>crypto.createHash('sha256').update(token).digest('hex');
 const wrap=handler=>(req,res,next)=>handler(req,res).catch(next);
 const fail=(res,status,message)=>res.status(status).json({error:message});
 
-module.exports=function createApiRouter({db,verifyPassword}){
+module.exports=function createApiRouter({db,verifyPassword,loadDashboard}){
   const router=express.Router();
   router.use(express.json({limit:'20kb'}));
   router.use(rateLimit({windowMs:60_000,limit:240,standardHeaders:true,legacyHeaders:false}));
@@ -39,9 +39,9 @@ module.exports=function createApiRouter({db,verifyPassword}){
     const [scheme,token]=String(req.headers.authorization??'').split(' ');
     if(scheme!=='Bearer'||!token)return fail(res,401,'Nicht angemeldet.');
     // Gleitende Laufzeit: Wer die App nutzt, muss sich nicht neu anmelden.
-    const {rows:[row]}=await db.query(`UPDATE api_tokens t SET last_used_at=now(),expires_at=now()+make_interval(days=>$2) FROM users u WHERE t.token_hash=$1 AND t.revoked_at IS NULL AND t.expires_at>now() AND u.id=t.user_id AND u.active AND t.password_stamp=encode(sha256(convert_to(u.password_hash,'UTF8')),'hex') RETURNING t.id,t.user_id`,[hashToken(token),TOKEN_DAYS]);
+    const {rows:[row]}=await db.query(`UPDATE api_tokens t SET last_used_at=now(),expires_at=now()+make_interval(days=>$2) FROM users u WHERE t.token_hash=$1 AND t.revoked_at IS NULL AND t.expires_at>now() AND u.id=t.user_id AND u.active AND t.password_stamp=encode(sha256(convert_to(u.password_hash,'UTF8')),'hex') RETURNING t.id,t.user_id,u.role,u.currency`,[hashToken(token),TOKEN_DAYS]);
     if(!row)return fail(res,401,'Anmeldung abgelaufen. Bitte neu anmelden.');
-    req.userId=row.user_id;req.tokenId=row.id;
+    req.userId=row.user_id;req.tokenId=row.id;req.role=row.role;req.currency=row.currency;
     req.next();
   }));
 
@@ -90,6 +90,8 @@ module.exports=function createApiRouter({db,verifyPassword}){
     await audit(req,req.userId,'archive','transaction',req.params.id,{source:'ios'});
     res.status(204).end();
   }));
+
+  require('./read-routes')(router,{db,wrap,fail,loadDashboard});
 
   router.use((req,res)=>fail(res,404,'Nicht gefunden.'));
   router.use((err,req,res,next)=>{

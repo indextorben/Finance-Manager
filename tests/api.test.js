@@ -24,3 +24,20 @@ test('ohne gültiges Token gibt es keine Daten',async()=>{
   await request(app).post('/api/v1/transactions').send(valid).expect(401);
   await request(app).post('/api/v1/login').send({login:'a',password:'b'}).expect(401);
 });
+
+test('Dashboard: ohne Token 401, mit Token Weitergabe der Filter und Benutzerdaten',async()=>{
+  const none={query:async()=>({rows:[],rowCount:0})};
+  const bare=express().use('/api/v1',createApiRouter({db:none,verifyPassword:async()=>false,loadDashboard:async()=>({})}));
+  await request(bare).get('/api/v1/dashboard').expect(401);
+
+  const seen=[];
+  const db={query:async()=>({rows:[{id:'u1',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1})};
+  const loadDashboard=async(user,filters)=>{seen.push({user,filters});if(filters.account==='x'){const e=new Error('Das gewählte Konto ist nicht verfügbar.');e.status=422;throw e}return{balance:1,money:()=>'x'}};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false,loadDashboard}));
+  const ok=await request(app).get('/api/v1/dashboard?period=year&evil=1').set('Authorization','Bearer t').expect(200);
+  assert.equal(ok.body.balance,1);
+  assert.equal(ok.body.money,undefined);
+  assert.deepEqual(seen[0],{user:{id:'u1',currency:'EUR'},filters:{period:'year'}});
+  const bad=await request(app).get('/api/v1/dashboard?account=x').set('Authorization','Bearer t').expect(422);
+  assert.match(bad.body.error,/Konto/);
+});

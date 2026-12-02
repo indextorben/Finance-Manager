@@ -6,6 +6,8 @@ struct RootTabs: View {
 
     var body: some View {
         TabView {
+            DashboardView()
+                .tabItem { Label("Übersicht", systemImage: "chart.pie.fill") }
             EntryView()
                 .tabItem { Label("Erfassen", systemImage: "plus.circle.fill") }
             HistoryView()

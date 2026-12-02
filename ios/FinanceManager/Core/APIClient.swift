@@ -51,6 +51,10 @@ struct APIClient: Sendable {
         try decode(Bootstrap.self, from: await send("bootstrap"))
     }
 
+    func dashboard(period: String) async throws -> DashboardData {
+        try decode(DashboardData.self, from: await send("dashboard?period=\(period)"))
+    }
+
     func create(_ payload: PendingEntry.Payload) async throws {
         _ = try await send("transactions", method: "POST", body: JSONEncoder().encode(payload))
     }

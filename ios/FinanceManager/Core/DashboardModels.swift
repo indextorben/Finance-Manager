@@ -1,0 +1,124 @@
+import Foundation
+
+/// Antwort von `GET /api/v1/dashboard` (gleiche Zahlen wie die Web-Seite „Finanzübersicht“).
+/// Alles, was der Server weglassen kann, ist optional, damit eine kleine Abweichung nicht die ganze Seite sperrt.
+struct DashboardData: Decodable, Sendable {
+    struct Period: Decodable, Sendable {
+        let key: String
+        let label: String
+        let start: String
+        let end: String
+    }
+    struct Totals: Decodable, Sendable {
+        let income: Double
+        let expense: Double
+        let receivables: Double?
+    }
+    struct Bucket: Decodable, Identifiable, Sendable {
+        let start: String
+        let label: String
+        let income: Double
+        let expense: Double
+        let net: Double
+        let balance: Double
+        var id: String { start }
+    }
+    struct Series: Decodable, Sendable {
+        let grouping: String
+        let current: [Bucket]
+    }
+    struct CategoryShare: Decodable, Identifiable, Sendable {
+        let name: String
+        let amount: Double
+        let share: Double
+        var id: String { name }
+    }
+    struct Comparison: Decodable, Sendable {
+        let text: String
+        let tone: String
+    }
+    struct Comparisons: Decodable, Sendable {
+        let income: Comparison
+        let expense: Comparison
+        let cashflow: Comparison
+        let savings: Comparison
+    }
+    struct Forecast: Decodable, Sendable {
+        let available: Bool
+        let end: String
+        let income: Double
+        let expense: Double
+        let balance: Double
+        let count: Int
+    }
+    struct Budget: Decodable, Sendable {
+        let amount: Double
+        let spent: Double
+        let remaining: Double
+        let progress: Double
+    }
+    struct Insight: Decodable, Identifiable, Sendable {
+        let text: String
+        var id: String { text }
+    }
+    struct Payment: Decodable, Identifiable, Sendable {
+        let description: String
+        let date: String
+        let amount: Double
+        let account: String?
+        var id: String { date + description + String(amount) }
+    }
+    struct Recent: Decodable, Identifiable, Sendable {
+        let id: String
+        let date: String
+        let type: EntryType
+        let description: String
+        let category: String?
+        let account: String?
+        let grossAmount: Double
+        enum CodingKeys: String, CodingKey {
+            case id, date, type, description, category, account
+            case grossAmount = "gross_amount"
+        }
+    }
+    struct AccountBalance: Decodable, Identifiable, Sendable {
+        let id: String
+        let name: String
+        let balance: Double
+        enum CodingKeys: String, CodingKey { case id, name, balance }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = try c.decode(String.self, forKey: .id)
+            name = try c.decode(String.self, forKey: .name)
+            // Salden kommen aus PostgreSQL als Text („839.50“).
+            if let number = try? c.decode(Double.self, forKey: .balance) { balance = number }
+            else { balance = Double(try c.decode(String.self, forKey: .balance)) ?? 0 }
+        }
+    }
+
+    let period: Period
+    let currencyCode: String
+    let totals: Totals
+    let balance: Double
+    let wealthChange: Double
+    let wealthPercent: Double?
+    let cashflow: Double
+    let savingsRate: Double?
+    let series: Series
+    let categories: [CategoryShare]
+    let comparisons: Comparisons
+    let forecast: Forecast
+    let monthlyBudget: Budget?
+    let insights: [Insight]
+    let upcoming: [Payment]
+    let recent: [Recent]
+    let accounts: [AccountBalance]
+    let periods: [String: String]
+}
+
+extension Money {
+    /// Darstellung einer Zahl vom Server in der Währung des Dashboards.
+    static func format(_ value: Double, code: String) -> String {
+        value.formatted(.currency(code: code).locale(Locale(identifier: "de_DE")))
+    }
+}
