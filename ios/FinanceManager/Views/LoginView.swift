@@ -31,7 +31,7 @@ struct LoginView: View {
                     Text("Nur einmal nötig. Das Passwort wird nicht gespeichert.")
                 }
                 if let error {
-                    Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                    Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative) }
                 }
                 Section {
                     Button(action: submit) {
@@ -44,6 +44,7 @@ struct LoginView: View {
                     .disabled(isBusy || server.isEmpty || user.isEmpty || password.isEmpty)
                 }
             }
+            .themedList()
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .navigationTitle("Verbinden")

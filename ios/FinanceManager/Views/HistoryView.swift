@@ -49,6 +49,7 @@ struct HistoryView: View {
                 }
             }
             .refreshable { await model.refresh() }
+            .themedList()
             .navigationTitle("Verlauf")
             .toolbar {
                 Button("Abmelden", systemImage: "rectangle.portrait.and.arrow.right") { confirmSignOut = true }
@@ -79,7 +80,7 @@ private struct TransactionRow: View {
             Spacer()
             Text((type == .income ? "+" : "−") + Money.display(amount))
                 .monospacedDigit()
-                .foregroundStyle(type == .income ? .green : .primary)
+                .foregroundStyle(type == .income ? Theme.positive : Theme.text)
         }
         .accessibilityElement(children: .combine)
     }

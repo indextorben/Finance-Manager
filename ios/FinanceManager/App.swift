@@ -9,20 +9,14 @@ struct FinanceManagerApp: App {
         WindowGroup {
             Group {
                 if model.isSignedIn {
-                    TabView {
-                        EntryView()
-                            .tabItem { Label("Erfassen", systemImage: "plus.circle.fill") }
-                        HistoryView()
-                            .tabItem { Label("Verlauf", systemImage: "list.bullet") }
-                            .badge(model.outbox.count)
-                    }
+                    RootTabs()
                 } else {
                     LoginView()
                 }
             }
             .environment(model)
             .environment(\.locale, Locale(identifier: "de_DE"))
-            .tint(.teal)
+            .tint(Theme.accent)
             .onChange(of: scenePhase, initial: true) {
                 if scenePhase == .active { Task { await model.refresh() } }
             }

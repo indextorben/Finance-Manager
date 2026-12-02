@@ -99,6 +99,7 @@ struct EntryView: View {
             .navigationTitle("Erfassen")
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.interactively)
+            .themedList()
             .safeAreaInset(edge: .bottom) { saveButton }
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
@@ -142,8 +143,7 @@ struct EntryView: View {
                 .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .buttonStyle(PrimaryButtonStyle())
         .disabled(!canSave)
         .padding(.horizontal)
         .padding(.vertical, 8)
