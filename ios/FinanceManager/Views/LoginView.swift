@@ -39,11 +39,13 @@ struct LoginView: View {
                 Section {
                     Button(action: submit) {
                         HStack {
-                            Text("Anmelden").fontWeight(.semibold)
-                            if isBusy { Spacer(); ProgressView() }
+                            Text("Anmelden")
+                            if isBusy { ProgressView().tint(.white) }
                         }
-                        .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                     .disabled(isBusy || server.isEmpty || user.isEmpty || password.isEmpty)
                     .accessibilityIdentifier("login.submit")
                 }

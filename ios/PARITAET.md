@@ -1,5 +1,37 @@
 # Parität iOS-App ↔ Web-App
 
+## Fortsetzung (für die nächste Sitzung)
+
+**Stand:** Der Swift-Code wird jetzt in GitHub Actions auf einem macOS-Runner **wirklich kompiliert**
+(Workflow `.github/workflows/ios.yml`, Auslöser: Push auf `feature/ios-parity`). Der erste Lauf hat
+App und UI-Test-Ziel fehlerfrei gebaut; die Bildschirmtour (UI-Test) ist noch nicht grün – siehe
+`ios/ERGEBNIS.md` für den aktuellen Stand je Seite.
+
+**Wie die Schleife läuft**
+
+1. Änderung pushen → Workflow startet: XcodeGen, `xcodebuild build-for-testing` (Simulator), PostgreSQL +
+   API mit erfundenen Demodaten (`ios/ci/seed-demo.js`, Passwort pro Lauf zufällig, nie eingecheckt),
+   UI-Test `ios/FinanceManagerUITests/ScreenshotTourTests.swift` (Anmelden, alle Reiter und „Mehr“-Seiten,
+   hell und dunkel).
+2. Der letzte Schritt schreibt Logs und auf 390 px verkleinerte Fotos nach `ios/ci-ergebnisse/` **auf
+   denselben Zweig** (Commit „iOS-CI: Ergebnisse …“ mit `[skip ci]`). Vor dem nächsten Push also
+   `git pull --rebase`. Abweichung vom Auftrag: nicht in einen Zweig `ci/ios-ergebnisse` – das Schreiben
+   in andere Zweige ist dieser Sitzung nicht erlaubt. Das Artefakt `ios-ergebnisse` (inkl. `.xcresult`)
+   gibt es zusätzlich, ist aus der Cloud-Sitzung aber nicht herunterladbar (Proxy sperrt den
+   Blob-Speicher); Logs der Schritte lassen sich mit `gh api repos/…/actions/jobs/<id>/logs` lesen.
+3. Web-Referenz: `ios/ergebnis/web/*.png` (390 pt Breite, @2x, hell/dunkel), erzeugt mit denselben Demodaten
+   (`ios/ci/web-shots.js`, lokal gegen die Web-App; lokale PostgreSQL 16 wird nach `pg_ctl … start`
+   benötigt). Vergleich Seite für Seite, dann Swift-Views anpassen, pushen, nächster Lauf.
+4. Ein Lauf dauert rund 15 Minuten (Simulator-Start, 2 × ~20 Seiten).
+
+**Was kaputt oder offen ist** (Details und Bilder in `ios/ERGEBNIS.md`): siehe dort; Reihenfolge der
+Arbeit: grüner Lauf → Dashboard und Buchungen pixelnah → übrige Seiten.
+
+**Regeln, die weiter gelten:** kein Merge auf `main`, kein Deployment, `Core/SyncPolicy.swift` nicht ändern,
+keine echten Namen/Zugangsdaten in Repo, Doku und Tests, Antworten und Doku auf Deutsch. Die
+Festpasswörter in `docker-compose.yml` Zeile 7 und `docker-compose.mac.yml` Zeile 7 sind weiterhin zu melden
+(nicht kopieren).
+
 Stand wird mit jeder Scheibe im selben Commit gepflegt. **Nichts davon wurde je kompiliert oder in
 Xcode geprüft** (Entwicklung ohne Xcode); die Schnittstelle wird dagegen gegen eine echte
 PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).

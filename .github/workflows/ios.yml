@@ -34,7 +34,7 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project FinanceManager.xcodeproj -scheme FinanceManager \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../build.log | tail -n 40
+            2>&1 | tee ../build.log | tail -n 40
 
       - name: Datenbank und API mit erfundenen Demodaten starten
         run: |
@@ -66,7 +66,7 @@ jobs:
           echo "Gerät: $DEVICE"
           xcodebuild test-without-building -project FinanceManager.xcodeproj -scheme FinanceManager \
             -destination "platform=iOS Simulator,name=$DEVICE" -derivedDataPath build \
-            -resultBundlePath ../tour.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../tour.log | tail -n 40
+            -resultBundlePath ../tour.xcresult 2>&1 | tee ../tour.log | tail -n 40
 
       - name: Ergebnisse sammeln
         if: always()
