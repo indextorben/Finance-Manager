@@ -123,3 +123,49 @@ struct PrimaryButtonStyle: ButtonStyle {
             .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
     }
 }
+
+// MARK: - Kartenlisten und Badges
+
+struct CardListStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .listRowSeparator(.hidden)
+            .listRowSpacing(8)
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .listRowBackground(
+                RoundedRectangle(cornerRadius: Theme.cardRadius)
+                    .fill(Theme.surface)
+                    .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.border, lineWidth: 1))
+            )
+    }
+}
+
+extension View {
+    /// Jede Zeile als Karte wie die Tabellenzeilen in `.card` der Web-App.
+    func themedCards() -> some View { modifier(CardListStyle()) }
+}
+
+/// Kleines Etikett wie Bootstrap-`badge` mit abgesetztem Hintergrund.
+struct Badge: View {
+    let text: String
+    var color: Color = Theme.muted
+    var body: some View {
+        Text(text)
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .foregroundStyle(color)
+            .background(color.opacity(0.14), in: Capsule())
+    }
+}
+
+extension Badge {
+    /// Farbe je Buchungs-/Rechnungsstatus.
+    init(status: String) {
+        let titles = ["paid": "Bezahlt", "open": "Offen", "overdue": "Überfällig", "draft": "Entwurf", "cancelled": "Storniert"]
+        let colors: [String: Color] = ["paid": Theme.positive, "open": Theme.accent, "overdue": Theme.negative]
+        self.init(text: titles[status] ?? status, color: colors[status] ?? Theme.muted)
+    }
+}

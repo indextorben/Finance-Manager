@@ -61,7 +61,7 @@ struct MoreView: View {
             List(items) { item in
                 NavigationLink { item.destination } label: { Label(item.title, systemImage: item.icon) }
             }
-            .themedList()
+            .themedCards()
             .navigationTitle("Mehr")
             .task {
                 guard let client = app.apiClient,

@@ -13,7 +13,7 @@ private struct SimpleList<Item: Decodable & Sendable & Identifiable, Row: View>:
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
             ForEach(list.items) { item in row(item).accessibilityElement(children: .combine) }
         }
-        .themedList()
+        .themedCards()
         .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView(emptyTitle, systemImage: icon) } }
         .navigationTitle(title)
         .refreshable { await list.load(using: app.apiClient) }
@@ -81,7 +81,7 @@ struct MasterDataView: View {
                     }
             }
         }
-        .themedList()
+        .themedCards()
         .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Einträge", systemImage: icon) } }
         .navigationTitle(title)
         .toolbar { Button("Neu", systemImage: "plus") { adding = true } }

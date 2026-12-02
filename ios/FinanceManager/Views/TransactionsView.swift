@@ -41,7 +41,7 @@ struct TransactionsList: View {
                 if model.total > 0 { Text("\(model.total) Buchungen") }
             }
         }
-        .themedList()
+        .themedCards()
         .overlay {
             if model.rows.isEmpty && !model.isLoading && model.error == nil {
                 ContentUnavailableView("Keine Buchungen", systemImage: "tray",
@@ -140,12 +140,20 @@ struct TransactionLine: View {
     let item: ServerTransaction
 
     var body: some View {
-        HStack {
+        HStack(spacing: 12) {
+            Image(systemName: item.type == .income ? "arrow.down.left" : "arrow.up.right")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(item.type == .income ? Theme.positive : Theme.accent)
+                .frame(width: 36, height: 36)
+                .background(Theme.subtle, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.description).foregroundStyle(Theme.text)
-                Text([Day.display(item.date), item.category, item.status == "paid" ? nil : item.statusTitle]
-                    .compactMap { $0 }.joined(separator: " · "))
-                    .font(.footnote).foregroundStyle(Theme.muted)
+                HStack(spacing: 6) {
+                    Text([Day.display(item.date), item.category].compactMap { $0 }.joined(separator: " · "))
+                        .font(.footnote).foregroundStyle(Theme.muted)
+                    if item.status != "paid" { Badge(status: item.status) }
+                }
             }
             Spacer()
             MoneyText(text: (item.type == .income ? "+" : "−") + Money.format(item.gross, code: item.currency ?? "EUR"),

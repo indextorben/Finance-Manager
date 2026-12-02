@@ -8,7 +8,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 
 | Web-Seite | Status | Anmerkung |
 |---|---|---|
-| Design/Style-Guide | teilweise | `Design/Theme.swift`; Erfassen, Verlauf, Anmeldung umgestellt |
+| Design/Style-Guide | teilweise | `Design/Theme.swift`; Karten-Zeilen (`themedCards`), Badges, Symbol-Kacheln; Erfassen, Verlauf, Anmeldung, Listen umgestellt. Nicht pixelgenau gegen die Web-Seiten abgeglichen (kein Rendering möglich) |
 | Navigation (Reiter + Mehr) | teilweise | `RootTabs.swift`; „Mehr“ noch leer |
 | Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Zeitraum (auch eigener), Konto und Währung wählbar (ungeprüft). Offen: Widget-Layout |
 | Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Filter-Blatt: Konto, Kategorie, Zeitraum, Bereich, Status, Duplikate (ungeprüft) |

@@ -49,7 +49,7 @@ struct HistoryView: View {
                 }
             }
             .refreshable { await model.refresh() }
-            .themedList()
+            .themedCards()
             .navigationTitle("Verlauf")
             .toolbar {
                 Button("Abmelden", systemImage: "rectangle.portrait.and.arrow.right") { confirmSignOut = true }

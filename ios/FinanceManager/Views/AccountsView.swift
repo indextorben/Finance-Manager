@@ -43,7 +43,7 @@ struct AccountsView: View {
                 }
             }
         }
-        .themedList()
+        .themedCards()
         .overlay {
             if list.hasLoaded && list.items.isEmpty {
                 ContentUnavailableView("Keine Konten", systemImage: "building.columns")
@@ -96,7 +96,7 @@ struct CategoriesView: View {
                 }
             }
         }
-        .themedList()
+        .themedCards()
         .overlay {
             if list.hasLoaded && list.items.isEmpty {
                 ContentUnavailableView("Keine Kategorien", systemImage: "tag")

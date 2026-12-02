@@ -14,7 +14,7 @@ private struct ListPage<Item: Decodable & Sendable & Identifiable, Row: View>: V
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
             ForEach(list.items) { item in row(item).accessibilityElement(children: .combine) }
         }
-        .themedList()
+        .themedCards()
         .overlay {
             if list.hasLoaded && list.items.isEmpty { ContentUnavailableView(emptyTitle, systemImage: icon) }
         }
@@ -29,11 +29,15 @@ private struct TitleDetailAmount: View {
     let detail: String
     let amount: String
     var tone: MoneyText.Tone = .plain
+    var badge: String?
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).foregroundStyle(Theme.text)
-                Text(detail).font(.footnote).foregroundStyle(Theme.muted)
+                HStack(spacing: 6) {
+                    if let badge { Badge(status: badge) }
+                    if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Theme.muted) }
+                }
             }
             Spacer()
             MoneyText(text: amount, tone: tone)
@@ -69,7 +73,7 @@ struct RecurringView: View {
                 }
             }
         }
-        .themedList()
+        .themedCards()
         .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Standardbuchungen", systemImage: "repeat") } }
         .navigationTitle("Wiederkehrend")
         .toolbar { Button("Neue Standardbuchung", systemImage: "plus") { adding = true } }
@@ -98,13 +102,14 @@ struct InvoicesView: View {
             ForEach(list.items) { item in
                 TitleDetailAmount(
                     title: item.customer.map { "\(item.invoiceNumber) · \($0)" } ?? item.invoiceNumber,
-                    detail: [item.statusTitle, item.dueDate.map { "fällig " + Day.display($0) }].compactMap { $0 }.joined(separator: " · "),
+                    detail: item.dueDate.map { "fällig " + Day.display($0) } ?? "",
                     amount: Money.format(item.gross, code: "EUR"),
-                    tone: item.status == "overdue" ? .negative : .plain)
+                    tone: item.status == "overdue" ? .negative : .plain,
+                    badge: item.status)
                 .accessibilityElement(children: .combine)
             }
         }
-        .themedList()
+        .themedCards()
         .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Rechnungen", systemImage: "doc.text") } }
         .navigationTitle("Rechnungen")
         .toolbar { Button("Neue Rechnung", systemImage: "plus") { adding = true } }
