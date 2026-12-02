@@ -58,6 +58,7 @@ struct CategoryInfo: Decodable, Identifiable, Sendable {
     let name: String
     let kind: String
     let color: String
+    let icon: String?
     let archived: Bool
     let uses: Int
 

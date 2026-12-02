@@ -1,0 +1,63 @@
+import Foundation
+
+/// Nutzdaten der schreibenden Aufrufe; Namen entsprechen `src/api/write-routes.js`.
+struct TransactionUpdate: Encodable, Sendable {
+    var type: EntryType
+    var date: String
+    var description: String
+    var net: String
+    var tax: String
+    var status: String
+    var scope: String
+    var taxRelevant: Bool
+    var accountId: String?
+    var categoryId: String?
+    var confirmDuplicate: Bool?
+}
+
+struct AccountCreate: Encodable, Sendable {
+    var name: String
+    var type: String
+    var openingBalance: String
+    var currency: String
+    var description: String?
+}
+
+struct CategoryPayload: Encodable, Sendable {
+    var name: String
+    var kind: String
+    var color: String
+    var icon: String
+}
+
+struct RecurringPayload: Encodable, Sendable {
+    var type: EntryType
+    var description: String
+    var amount: String
+    var frequency: String
+    var nextDate: String
+    var accountId: String?
+    var categoryId: String?
+    var priceTemplate: Bool
+}
+
+/// Auswahllisten, identisch zur Web-App (accounts.ejs, app.js `categoryIcons`).
+enum Choices {
+    static let accountTypes: [(key: String, title: String)] = [
+        ("bank", "Bankkonto"), ("savings", "Rücklagenkonto"), ("credit_card", "Kreditkarte"),
+        ("paypal", "PayPal"), ("cash", "Bargeld"), ("clearing", "Verrechnungskonto")]
+    static let frequencies: [(key: String, title: String)] = [
+        ("weekly", "Wöchentlich"), ("monthly", "Monatlich"), ("quarterly", "Vierteljährlich"), ("yearly", "Jährlich")]
+    static let statuses: [(key: String, title: String)] = [
+        ("paid", "Bezahlt"), ("open", "Offen"), ("overdue", "Überfällig"), ("draft", "Entwurf"), ("cancelled", "Storniert")]
+    static let categoryKinds: [(key: String, title: String)] = [
+        ("expense", "Ausgaben"), ("income", "Einnahmen"), ("both", "Einnahmen & Ausgaben")]
+    static let categoryIcons: [(key: String, title: String)] = [
+        ("tag", "Allgemein"), ("cart3", "Einkaufen"), ("basket2", "Lebensmittel"), ("house-door", "Wohnen"),
+        ("lightning-charge", "Energie"), ("car-front", "Auto"), ("bus-front", "Mobilität"), ("fuel-pump", "Tanken"),
+        ("heart-pulse", "Gesundheit"), ("film", "Freizeit"), ("controller", "Gaming"), ("phone", "Telefon"),
+        ("wifi", "Internet"), ("bag", "Shopping"), ("cup-hot", "Restaurant"), ("airplane", "Reisen"),
+        ("book", "Bildung"), ("shield-check", "Versicherung"), ("cash-stack", "Gehalt"),
+        ("graph-up-arrow", "Investitionen"), ("gift", "Geschenke"), ("three-dots", "Sonstiges")]
+    static let categoryColors = ["#2563eb", "#4f46e5", "#0891b2", "#16a34a", "#ca8a04", "#ea580c", "#dc2626", "#db2777", "#7c3aed", "#64748b"]
+}

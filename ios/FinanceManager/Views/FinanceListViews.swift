@@ -42,16 +42,47 @@ private struct TitleDetailAmount: View {
 }
 
 struct RecurringView: View {
+    @Environment(AppModel.self) private var app
+    @State private var list = RemoteList<RecurringInfo>(path: "recurring")
+    @State private var editing: RecurringInfo?
+    @State private var adding = false
+
     var body: some View {
-        ListPage(title: "Wiederkehrend", emptyTitle: "Keine Standardbuchungen", icon: "repeat",
-                 list: RemoteList<RecurringInfo>(path: "recurring")) { item in
-            TitleDetailAmount(
-                title: item.description,
-                detail: [item.frequencyTitle, "nächste: " + Day.display(item.nextDate), item.active ? nil : "pausiert"]
-                    .compactMap { $0 }.joined(separator: " · "),
-                amount: (item.type == .income ? "+" : "−") + Money.format(item.amount, code: "EUR"),
-                tone: item.type == .income ? .positive : .plain)
-            .opacity(item.active ? 1 : 0.6)
+        List {
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            ForEach(list.items) { item in
+                TitleDetailAmount(
+                    title: item.description,
+                    detail: [item.frequencyTitle, "nächste: " + Day.display(item.nextDate), item.active ? nil : "pausiert"]
+                        .compactMap { $0 }.joined(separator: " · "),
+                    amount: (item.type == .income ? "+" : "−") + Money.format(item.amount, code: "EUR"),
+                    tone: item.type == .income ? .positive : .plain)
+                .opacity(item.active ? 1 : 0.6)
+                .accessibilityElement(children: .combine)
+                .contentShape(Rectangle())
+                .onTapGesture { editing = item }
+                .accessibilityAddTraits(.isButton)
+                .swipeActions {
+                    Button("Löschen", role: .destructive) { act(item, "recurring/\(item.id)", "DELETE") }
+                    Button(item.active ? "Pausieren" : "Fortsetzen") { act(item, "recurring/\(item.id)/toggle", "POST") }
+                        .tint(Theme.accent)
+                }
+            }
+        }
+        .themedList()
+        .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Standardbuchungen", systemImage: "repeat") } }
+        .navigationTitle("Wiederkehrend")
+        .toolbar { Button("Neue Standardbuchung", systemImage: "plus") { adding = true } }
+        .sheet(isPresented: $adding) { RecurringFormView(existing: nil) { await list.load(using: app.apiClient) } }
+        .sheet(item: $editing) { item in RecurringFormView(existing: item) { await list.load(using: app.apiClient) } }
+        .refreshable { await list.load(using: app.apiClient) }
+        .task { await list.load(using: app.apiClient) }
+    }
+
+    private func act(_ item: RecurringInfo, _ path: String, _ method: String) {
+        Task {
+            try? await app.apiClient?.write(path, method: method)
+            await list.load(using: app.apiClient)
         }
     }
 }

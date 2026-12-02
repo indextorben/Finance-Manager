@@ -71,7 +71,7 @@ module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccoun
 
   // Wiederkehrende Buchungen wie /recurring.
   router.get('/recurring',wrap(async(req,res)=>{
-    const {rows}=await db.query(`SELECT r.id,r.type,r.description,r.amount::float8 AS amount,r.frequency,to_char(r.next_date,'YYYY-MM-DD') AS next_date,r.active,a.name AS account,c.name AS category FROM recurring_transactions r LEFT JOIN accounts a ON a.id=r.account_id AND a.user_id=r.user_id LEFT JOIN categories c ON c.id=r.category_id AND c.user_id=r.user_id WHERE r.user_id=$1 ORDER BY r.active DESC,r.next_date,r.created_at DESC`,[req.userId]);
+    const {rows}=await db.query(`SELECT r.id,r.type,r.description,r.amount::float8 AS amount,r.frequency,to_char(r.next_date,'YYYY-MM-DD') AS next_date,r.active,r.account_id,r.category_id,r.price_template,a.name AS account,c.name AS category FROM recurring_transactions r LEFT JOIN accounts a ON a.id=r.account_id AND a.user_id=r.user_id LEFT JOIN categories c ON c.id=r.category_id AND c.user_id=r.user_id WHERE r.user_id=$1 ORDER BY r.active DESC,r.next_date,r.created_at DESC`,[req.userId]);
     res.set('Cache-Control','no-store').json(rows);
   }));
 

@@ -96,6 +96,7 @@ enum Day {
         Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
     }
     static func wireFormat(_ date: Date) -> String { date.formatted(style) }
+    static func date(from wire: String) -> Date? { try? style.parse(wire) }
     static func display(_ wire: String) -> String {
         guard let date = try? style.parse(wire) else { return wire }
         return date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "de_DE")))

@@ -4,6 +4,7 @@ import SwiftUI
 struct AccountsView: View {
     @Environment(AppModel.self) private var app
     @State private var list = RemoteList<AccountInfo>(path: "accounts")
+    @State private var adding = false
 
     var body: some View {
         List {
@@ -26,6 +27,16 @@ struct AccountsView: View {
                 }
                 .opacity(account.archived ? 0.6 : 1)
                 .accessibilityElement(children: .combine)
+                .swipeActions {
+                    if !account.archived {
+                        Button("Archivieren") {
+                            Task {
+                                try? await app.apiClient?.write("accounts/\(account.id)/archive", method: "POST")
+                                await list.load(using: app.apiClient)
+                            }
+                        }.tint(Theme.negative)
+                    }
+                }
             }
         }
         .themedList()
@@ -35,6 +46,8 @@ struct AccountsView: View {
             }
         }
         .navigationTitle("Konten")
+        .toolbar { Button("Neues Konto", systemImage: "plus") { adding = true } }
+        .sheet(isPresented: $adding) { AccountFormView { await list.load(using: app.apiClient) } }
         .refreshable { await list.load(using: app.apiClient) }
         .task { await list.load(using: app.apiClient) }
     }
@@ -44,6 +57,8 @@ struct AccountsView: View {
 struct CategoriesView: View {
     @Environment(AppModel.self) private var app
     @State private var list = RemoteList<CategoryInfo>(path: "categories")
+    @State private var editing: CategoryInfo?
+    @State private var adding = false
 
     var body: some View {
         List {
@@ -64,6 +79,17 @@ struct CategoriesView: View {
                 }
                 .opacity(category.archived ? 0.6 : 1)
                 .accessibilityElement(children: .combine)
+                .contentShape(Rectangle())
+                .onTapGesture { editing = category }
+                .accessibilityAddTraits(.isButton)
+                .swipeActions {
+                    Button(category.archived ? "Aktivieren" : "Archivieren") {
+                        Task {
+                            try? await app.apiClient?.write("categories/\(category.id)/toggle", method: "POST")
+                            await list.load(using: app.apiClient)
+                        }
+                    }.tint(category.archived ? Theme.accent : Theme.negative)
+                }
             }
         }
         .themedList()
@@ -73,6 +99,9 @@ struct CategoriesView: View {
             }
         }
         .navigationTitle("Kategorien")
+        .toolbar { Button("Neue Kategorie", systemImage: "plus") { adding = true } }
+        .sheet(isPresented: $adding) { CategoryFormView(existing: nil) { await list.load(using: app.apiClient) } }
+        .sheet(item: $editing) { category in CategoryFormView(existing: category) { await list.load(using: app.apiClient) } }
         .refreshable { await list.load(using: app.apiClient) }
         .task { await list.load(using: app.apiClient) }
     }

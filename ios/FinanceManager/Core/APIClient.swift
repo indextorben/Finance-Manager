@@ -66,6 +66,15 @@ struct APIClient: Sendable {
         try decode(type, from: await send(path))
     }
 
+    /// Schreibender Aufruf (POST/PUT/DELETE). Die Antwort wird nicht ausgewertet; Fehler kommen als `APIError`.
+    func write<Body: Encodable & Sendable>(_ path: String, method: String, body: Body? = nil) async throws {
+        _ = try await send(path, method: method, body: body.map { try JSONEncoder().encode($0) })
+    }
+
+    func write(_ path: String, method: String) async throws {
+        _ = try await send(path, method: method)
+    }
+
     func create(_ payload: PendingEntry.Payload) async throws {
         _ = try await send("transactions", method: "POST", body: JSONEncoder().encode(payload))
     }

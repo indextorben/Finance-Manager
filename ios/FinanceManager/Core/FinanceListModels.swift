@@ -10,8 +10,12 @@ struct RecurringInfo: Decodable, Identifiable, Sendable {
     let active: Bool
     let account: String?
     let category: String?
+    let accountId: String?
+    let categoryId: String?
+    let priceTemplate: Bool?
     enum CodingKeys: String, CodingKey {
         case id, type, description, amount, frequency, active, account, category
+        case accountId = "account_id", categoryId = "category_id", priceTemplate = "price_template"
         case nextDate = "next_date"
     }
     /// Bezeichnungen wie in recurring.ejs.

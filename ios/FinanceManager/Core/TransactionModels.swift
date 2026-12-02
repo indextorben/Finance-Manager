@@ -20,8 +20,11 @@ struct ServerTransaction: Decodable, Identifiable, Hashable, Sendable {
     let account: String?
     let currency: String?
     let category: String?
+    let accountId: String?
+    let categoryId: String?
 
     enum CodingKeys: String, CodingKey {
+        case accountId = "account_id", categoryId = "category_id"
         case id, type, date, description, merchant, reference, notes, net, tax, gross, status, scope, account, currency, category
         case paymentDate = "payment_date", invoiceNumber = "invoice_number", taxRelevant = "tax_relevant"
     }

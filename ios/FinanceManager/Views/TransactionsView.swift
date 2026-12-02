@@ -42,7 +42,9 @@ struct TransactionsView: View {
                 }
             }
             .navigationTitle("Buchungen")
-            .navigationDestination(for: ServerTransaction.self) { TransactionDetailView(item: $0) }
+            .navigationDestination(for: ServerTransaction.self) { item in
+                TransactionDetailView(item: item) { await model.reload(using: app.apiClient) }
+            }
             .searchable(text: $model.filter.search, prompt: "Beschreibung, Händler, Referenz")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -92,7 +94,12 @@ struct TransactionLine: View {
 }
 
 struct TransactionDetailView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
     let item: ServerTransaction
+    let onChange: () async -> Void
+    @State private var editing = false
+    @State private var confirmArchive = false
 
     var body: some View {
         List {
@@ -131,6 +138,24 @@ struct TransactionDetailView: View {
         .themedList()
         .navigationTitle("Buchung")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Menu("Aktionen", systemImage: "ellipsis.circle") {
+                Button("Bearbeiten", systemImage: "pencil") { editing = true }
+                Button("Archivieren", systemImage: "archivebox", role: .destructive) { confirmArchive = true }
+            }
+        }
+        .sheet(isPresented: $editing) {
+            TransactionEditView(item: item) { await onChange(); dismiss() }
+        }
+        .confirmationDialog("Buchung archivieren?", isPresented: $confirmArchive, titleVisibility: .visible) {
+            Button("Archivieren", role: .destructive) {
+                Task {
+                    try? await app.apiClient?.write("transactions/\(item.id)", method: "DELETE")
+                    await onChange()
+                    dismiss()
+                }
+            }
+        } message: { Text("Die Buchung wird ausgeblendet und kann nicht mehr bearbeitet werden.") }
     }
 
     @ViewBuilder private func line(_ title: String, _ value: String?) -> some View {

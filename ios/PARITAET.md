@@ -15,12 +15,13 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 | Konten, Kategorien | fertig (nur Ansicht) | unter „Mehr“; Konto-Detail mit Buchungen noch offen |
 | Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: nur Angaben, keine Datei-Vorschau/-Download. Währung bei diesen Listen fest EUR (Server liefert sie nicht mit) |
 | Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | teilweise | Nur Ansicht. Import: die Web-Seite zeigt nur ein Upload-Formular, hier die Liste vorhandener Importe (Tabelle `imports`). Benutzer und Updates nur für Administratoren (Server prüft Rolle, App blendet sie sonst aus). Updates: Status wird im API-Dienst ermittelt, nicht im Web-Prozess (siehe unten) |
-| Anlegen/Bearbeiten (außer Erfassen einer Buchung) | offen | |
+| Anlegen/Bearbeiten | teilweise | Fertig (ungeprüft): Buchung bearbeiten/archivieren, Konto anlegen/archivieren, Kategorie anlegen/bearbeiten/(de)aktivieren, Wiederkehrende anlegen/bearbeiten/pausieren/löschen. Offen: Rechnungen, Belege-Upload, Import, Stammdaten, Konto-Profil/Passwort |
 
 ## Swift-Dateien, die noch nie kompiliert wurden
 - `FinanceManager/Design/Theme.swift`
 - `FinanceManager/Views/RootTabs.swift`
 - `FinanceManager/Core/DashboardModels.swift`
+- `FinanceManager/Core/WriteModels.swift`, `Views/FormScaffold.swift`, `Views/TransactionEditView.swift`, `Views/MasterEditViews.swift`
 - `FinanceManager/Core/AdminModels.swift`, `Views/AdminViews.swift`
 - `FinanceManager/Core/FinanceListModels.swift`, `Views/FinanceListViews.swift`
 - `FinanceManager/Core/ListModels.swift`, `Views/AccountsView.swift`
