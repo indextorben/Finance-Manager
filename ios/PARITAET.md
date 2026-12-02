@@ -75,3 +75,12 @@ Noch ohne Endpunkt: Rechnungen, Belege (Upload), Import, Stammdaten, Konto/Passw
 - Optik-Runde 2: gemeinsamer Seitenkopf (`PageHeader`: Eyebrow, Titel, Untertitel wie `.page-header`), Hinweisfeld (`InfoNote`), Pillen (`SummaryChip`),
   Symbol-Kacheln (`IconTile`), Konto-Karten mit Saldo/Anfangssaldo, Kategorie-Karten mit Farbbalken, Standardbuchungs-Karten, Rechnungs-Karten,
   Steuer-Karten, Köpfe mit den Web-Titeln/-Untertiteln auf allen Seiten. Nicht pixelgenau, nicht gerendert.
+
+## Durchsicht (ohne Compiler)
+- Swift: `DashboardContent.body` hatte genau 10 Kinder (Limit des ViewBuilder) und wurde in zwei Gruppen geteilt; ungenutzte Hilfs-Views entfernt;
+  Klammern aller Dateien per Skript geprüft (`APIClient.swift` meldet einen Fehlalarm durch Zeichenketten mit `\"`). Ein Compiler lief nie.
+  Wahrscheinlichste Fehlerquellen beim ersten Bauen: Memberwise-Initialisierer von Views mit `@State`/`@ViewBuilder let`, Chart-Closures mit `enumerated()`,
+  `.toolbar`-Inhalte ohne `ToolbarItem`, `Binding`-Hilfen in `TransactionFilterSheet`.
+- Endpunkte gegengelesen: alle Abfragen mit `user_id`, feste Tabellenlisten statt Eingaben in SQL, Filterwerte nur als Parameter, Rollenendpunkte
+  prüfen vor jeder Abfrage, Upload prüft Inhalt/Größe/Besitz. Hinweis: Wie in der Web-App kann ein angemeldetes Gerät die E-Mail-Adresse ändern
+  (ohne Passwortabfrage); die Anmeldung braucht danach weiterhin das Passwort.

@@ -77,6 +77,12 @@ private struct DashboardContent: View {
     private func money(_ value: Double) -> String { Money.format(value, code: code) }
 
     var body: some View {
+        // Zwei Gruppen, damit die Zahl der Kinder unter dem ViewBuilder-Limit (10) bleibt.
+        Group { top }
+        Group { bottom }
+    }
+
+    @ViewBuilder private var top: some View {
         netWorth
         LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.gap), GridItem(.flexible())], spacing: Theme.gap) {
             KpiCard(title: "Einnahmen", value: money(data.totals.income), comparison: data.comparisons.income)
@@ -89,6 +95,9 @@ private struct DashboardContent: View {
         }
         CashflowChart(buckets: data.series.current, code: code)
         CategoryChart(categories: data.categories, code: code)
+    }
+
+    @ViewBuilder private var bottom: some View {
         BudgetCard(budget: data.monthlyBudget, code: code) { editBudget = true }
         if data.forecast.available { forecast }
         if !data.upcoming.isEmpty { upcoming }
