@@ -13,7 +13,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 | Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Zeitraum (auch eigener), Konto und Währung wählbar (ungeprüft). Monatsbudget festlegen/ändern. Bewusst offen: Widget-Layout (Desktop-Raster, auf dem Handy nicht sinnvoll) |
 | Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Filter-Blatt: Konto, Kategorie, Zeitraum, Bereich, Status, Duplikate (ungeprüft) |
 | Konten, Kategorien | fertig | unter „Mehr“; Konto-Detail = Buchungsliste des Kontos |
-| Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: Ansehen (Bild/PDF) und Hochladen (Foto/Datei, ohne Zuordnung zu einer Buchung) – ungeprüft. Währung bei diesen Listen fest EUR (Server liefert sie nicht mit) |
+| Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: Ansehen (Bild/PDF) und Hochladen (Foto/Datei, ohne Zuordnung zu einer Buchung) – ungeprüft. Währung kommt jetzt vom Server (Konto-Währung, sonst Profilwährung). Belege lassen sich einer Buchung (aus den letzten 30) zuordnen oder lösen. Steuer: Einstellungen bearbeiten |
 | Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | teilweise | Nur Ansicht. Import: CSV wählen und hochladen (wie die Web-Seite), dazu Liste früherer Importe (Tabelle `imports`, wird nur von der App-Schnittstelle gefüllt). Benutzer und Updates nur für Administratoren (Server prüft Rolle, App blendet sie sonst aus). Updates: Status wird im API-Dienst ermittelt, nicht im Web-Prozess (siehe unten) |
 | Anlegen/Bearbeiten | teilweise | Fertig (ungeprüft): Buchung bearbeiten/archivieren, Konto anlegen/archivieren, Kategorie anlegen/bearbeiten/(de)aktivieren, Wiederkehrende anlegen/bearbeiten/pausieren/löschen. Profil ändern, Belege-Upload und CSV-Import sind fertig (ungeprüft). Bewusst nicht umgesetzt (sicherheitskritisch, bleibt in der Web-App): Passwortwechsel, Benutzerverwaltung (anlegen/(de)aktivieren), Update-Prüfung auslösen. Rechnung anlegen und Stammdaten anlegen/löschen sind fertig (ungeprüft); Rechnungen bearbeiten gibt es auch in der Web-App nicht |
 
@@ -70,3 +70,8 @@ Noch ohne Endpunkt: Rechnungen, Belege (Upload), Import, Stammdaten, Konto/Passw
 - `POST /import-csv` (Text/CSV, max. 2 MB / 5000 Zeilen): wie die Web-Seite, aber mit Datumsprüfung, Betrag > 0, Trennzeichen aus der Kopfzeile
   (Semikolon erlaubt Dezimalkomma), Eintrag in `imports` und Audit. Test (401, Pflichtspalten, Duplikat, ungültige Zeilen).
 - `PUT /dashboard/budget` (Transaktion mit Sperre wie in der Web-App), `PUT /account` (Name, E-Mail, Darstellung, Währung; Rolle nicht änderbar). Tests und echte PostgreSQL.
+- `PUT /tax/settings`, `PUT /receipts/:id/transaction` (Beleg zuordnen/lösen, nur eigene Buchungen); `currency` in `/recurring`, `/invoices`, `/tax`.
+  Tests und echte PostgreSQL geprüft.
+- Optik-Runde 2: gemeinsamer Seitenkopf (`PageHeader`: Eyebrow, Titel, Untertitel wie `.page-header`), Hinweisfeld (`InfoNote`), Pillen (`SummaryChip`),
+  Symbol-Kacheln (`IconTile`), Konto-Karten mit Saldo/Anfangssaldo, Kategorie-Karten mit Farbbalken, Standardbuchungs-Karten, Rechnungs-Karten,
+  Steuer-Karten, Köpfe mit den Web-Titeln/-Untertiteln auf allen Seiten. Nicht pixelgenau, nicht gerendert.

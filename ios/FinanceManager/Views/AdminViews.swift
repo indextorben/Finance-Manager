@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 private struct SimpleList<Item: Decodable & Sendable & Identifiable, Row: View>: View {
     @Environment(AppModel.self) private var app
+    var eyebrow: String?
+    var subtitle: String?
     let title: String
     let emptyTitle: String
     let icon: String
@@ -11,12 +13,14 @@ private struct SimpleList<Item: Decodable & Sendable & Identifiable, Row: View>:
 
     var body: some View {
         List {
-            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            PageHeader(eyebrow: eyebrow, title: title, subtitle: subtitle).plainRow()
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             ForEach(list.items) { item in row(item).accessibilityElement(children: .combine) }
         }
         .themedCards()
         .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView(emptyTitle, systemImage: icon) } }
         .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await list.load(using: app.apiClient) }
         .task { await list.load(using: app.apiClient) }
     }
@@ -35,7 +39,7 @@ private struct TwoLines: View {
 
 struct AuditView: View {
     var body: some View {
-        SimpleList(title: "Protokoll", emptyTitle: "Keine Einträge", icon: "clock.arrow.circlepath",
+        SimpleList(subtitle: "Wer hat wann was geändert.", title: "Verlauf & Audit-Log", emptyTitle: "Keine Einträge", icon: "clock.arrow.circlepath",
                    list: RemoteList<AuditEntry>(path: "audit")) { entry in
             TwoLines(title: entry.action,
                      detail: [entry.when, entry.userName, entry.entityType, entry.ip].compactMap { $0 }.joined(separator: " · "))
@@ -45,7 +49,7 @@ struct AuditView: View {
 
 struct UsersView: View {
     var body: some View {
-        SimpleList(title: "Benutzer", emptyTitle: "Keine Benutzer", icon: "person.2",
+        SimpleList(eyebrow: "Administration", title: "Benutzerverwaltung", emptyTitle: "Keine Benutzer", icon: "person.2",
                    list: RemoteList<UserInfo>(path: "users")) { user in
             TwoLines(title: user.name,
                      detail: [user.username, user.email, user.role == "ADMIN" ? "Administrator" : "Benutzer",
@@ -65,7 +69,8 @@ struct MasterDataView: View {
 
     var body: some View {
         List {
-            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            PageHeader(eyebrow: "Stammdaten", title: title, subtitle: nil).plainRow()
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             ForEach(list.items) { item in
                 TwoLines(title: item.name, detail: item.detail)
                     .opacity(item.archived == true ? 0.6 : 1)
@@ -85,6 +90,7 @@ struct MasterDataView: View {
         .themedCards()
         .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Einträge", systemImage: icon) } }
         .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Neu", systemImage: "plus") { adding = true } }
         .sheet(isPresented: $adding) { MasterFormView(kind: kind, title: title) { await reload() } }
         .refreshable { await reload() }
@@ -106,6 +112,8 @@ struct ImportsView: View {
 
     var body: some View {
         List {
+            PageHeader(eyebrow: nil, title: "CSV-Import",
+                       subtitle: "Sicherer Basisimport mit Validierung und Duplikatprüfung.").plainRow()
             Section {
                 Text("CSV-Datei mit den Spalten date, type (income/expense), description und gross_amount; optional scope. Gleiche Buchungen werden übersprungen.")
                     .font(.footnote).foregroundStyle(Theme.muted)
@@ -129,7 +137,8 @@ struct ImportsView: View {
             }
         }
         .themedList()
-        .navigationTitle("Import")
+        .navigationTitle("CSV-Import")
+        .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
             guard case .success(let url) = result else { return }
             Task { await run(url) }
@@ -166,6 +175,7 @@ struct AccountView: View {
 
     var body: some View {
         List {
+            PageHeader(eyebrow: nil, title: "Mein Konto", subtitle: nil).plainRow()
             if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
             if let profile {
                 Section("Profil") {
@@ -180,7 +190,8 @@ struct AccountView: View {
             Section { Button("Abmelden", role: .destructive) { confirmSignOut = true } }
         }
         .themedList()
-        .navigationTitle("Konto")
+        .navigationTitle("Mein Konto")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { if profile != nil { Button("Bearbeiten") { editing = true } } }
         .sheet(isPresented: $editing) {
             if let profile { ProfileFormView(profile: profile) { await load() } }
@@ -208,6 +219,8 @@ struct UpdatesView: View {
 
     var body: some View {
         List {
+            PageHeader(eyebrow: "Administration", title: "Updates", subtitle: "Automatische Prüfung des GitHub-Repositories.").plainRow()
+            InfoNote(text: "Die App prüft automatisch, installiert Updates aber nicht unbeaufsichtigt.").plainRow()
             if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
             if let status {
                 Section {
@@ -223,6 +236,7 @@ struct UpdatesView: View {
         }
         .themedList()
         .navigationTitle("Updates")
+        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .task { await load() }
     }

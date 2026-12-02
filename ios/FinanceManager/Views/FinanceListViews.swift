@@ -1,86 +1,74 @@
 import SwiftUI
 
-/// Gemeinsamer Rahmen der einfachen Listenseiten.
-private struct ListPage<Item: Decodable & Sendable & Identifiable, Row: View>: View {
-    @Environment(AppModel.self) private var app
-    let title: String
-    let emptyTitle: String
-    let icon: String
-    @State var list: RemoteList<Item>
-    @ViewBuilder let row: (Item) -> Row
-
-    var body: some View {
-        List {
-            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
-            ForEach(list.items) { item in row(item).accessibilityElement(children: .combine) }
-        }
-        .themedCards()
-        .overlay {
-            if list.hasLoaded && list.items.isEmpty { ContentUnavailableView(emptyTitle, systemImage: icon) }
-        }
-        .navigationTitle(title)
-        .refreshable { await list.load(using: app.apiClient) }
-        .task { await list.load(using: app.apiClient) }
-    }
-}
-
-private struct TitleDetailAmount: View {
-    let title: String
-    let detail: String
-    let amount: String
-    var tone: MoneyText.Tone = .plain
-    var badge: String?
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).foregroundStyle(Theme.text)
-                HStack(spacing: 6) {
-                    if let badge { Badge(status: badge) }
-                    if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Theme.muted) }
-                }
-            }
-            Spacer()
-            MoneyText(text: amount, tone: tone)
-        }
-    }
-}
-
 struct RecurringView: View {
     @Environment(AppModel.self) private var app
     @State private var list = RemoteList<RecurringInfo>(path: "recurring")
     @State private var editing: RecurringInfo?
     @State private var adding = false
+    @State private var deleting: RecurringInfo?
 
     var body: some View {
         List {
-            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
-            ForEach(list.items) { item in
-                TitleDetailAmount(
-                    title: item.description,
-                    detail: [item.frequencyTitle, "nächste: " + Day.display(item.nextDate), item.active ? nil : "pausiert"]
-                        .compactMap { $0 }.joined(separator: " · "),
-                    amount: (item.type == .income ? "+" : "−") + Money.format(item.amount, code: "EUR"),
-                    tone: item.type == .income ? .positive : .plain)
-                .opacity(item.active ? 1 : 0.6)
-                .accessibilityElement(children: .combine)
-                .contentShape(Rectangle())
-                .onTapGesture { editing = item }
-                .accessibilityAddTraits(.isButton)
-                .swipeActions {
-                    Button("Löschen", role: .destructive) { act(item, "recurring/\(item.id)", "DELETE") }
-                    Button(item.active ? "Pausieren" : "Fortsetzen") { act(item, "recurring/\(item.id)/toggle", "POST") }
-                        .tint(Theme.accent)
-                }
+            PageHeader(eyebrow: "Finanzen", title: "Standardbuchungen",
+                       subtitle: "Gehalt, Miete, Abos und andere wiederkehrende Beträge einmal speichern und jederzeit buchen.").plainRow()
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
+            if list.hasLoaded {
+                HStack {
+                    SummaryChip(text: "\(list.items.filter(\.active).count) aktiv")
+                    if list.items.contains(where: { !$0.active }) { SummaryChip(text: "\(list.items.filter { !$0.active }.count) pausiert") }
+                }.plainRow()
             }
+            ForEach(list.items) { item in card(item) }
         }
         .themedCards()
-        .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Standardbuchungen", systemImage: "repeat") } }
-        .navigationTitle("Wiederkehrend")
+        .overlay {
+            if list.hasLoaded && list.items.isEmpty {
+                ContentUnavailableView("Noch keine Standardbuchungen", systemImage: "repeat",
+                                       description: Text("Lege wiederkehrende Beträge wie Miete oder Gehalt einmal an."))
+            }
+        }
+        .navigationTitle("Standardbuchungen")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Neue Standardbuchung", systemImage: "plus") { adding = true } }
         .sheet(isPresented: $adding) { RecurringFormView(existing: nil) { await list.load(using: app.apiClient) } }
         .sheet(item: $editing) { item in RecurringFormView(existing: item) { await list.load(using: app.apiClient) } }
+        .confirmationDialog("Standardbuchung löschen?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            titleVisibility: .visible) {
+            Button("Löschen", role: .destructive) { if let item = deleting { act(item, "recurring/\(item.id)", "DELETE") } }
+        } message: { Text("Bereits erzeugte Buchungen bleiben erhalten.") }
         .refreshable { await list.load(using: app.apiClient) }
         .task { await list.load(using: app.apiClient) }
+    }
+
+    private func card(_ item: RecurringInfo) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                IconTile(systemName: "arrow.triangle.2.circlepath", tint: item.type == .income ? Theme.positive : Theme.accent)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.description).font(.headline).foregroundStyle(Theme.text)
+                    HStack(spacing: 6) {
+                        Badge(text: item.frequencyTitle)
+                        if !item.active { Badge(text: "pausiert") }
+                    }
+                }
+                Spacer(minLength: 0)
+                MoneyText(text: (item.type == .income ? "+" : "−") + Money.format(item.amount, code: item.currency ?? "EUR"),
+                          tone: item.type == .income ? .positive : .plain)
+                    .font(.headline)
+            }
+            Text(["Nächster Termin: " + Day.display(item.nextDate), item.account, item.category].compactMap { $0 }.joined(separator: " · "))
+                .font(.footnote).foregroundStyle(Theme.muted)
+            HStack(spacing: 16) {
+                Button("Bearbeiten") { editing = item }
+                Button(item.active ? "Pausieren" : "Fortsetzen") { act(item, "recurring/\(item.id)/toggle", "POST") }
+                Spacer()
+                Button("Löschen", role: .destructive) { deleting = item }
+            }
+            .font(.footnote.weight(.semibold))
+            .buttonStyle(.borderless)
+        }
+        .padding(.vertical, 6)
+        .opacity(item.active ? 1 : 0.7)
     }
 
     private func act(_ item: RecurringInfo, _ path: String, _ method: String) {
@@ -98,21 +86,43 @@ struct InvoicesView: View {
 
     var body: some View {
         List {
-            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            PageHeader(eyebrow: nil, title: "Rechnungen", subtitle: "Rechnungsstatus und Forderungen verwalten.").plainRow()
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             ForEach(list.items) { item in
-                TitleDetailAmount(
-                    title: item.customer.map { "\(item.invoiceNumber) · \($0)" } ?? item.invoiceNumber,
-                    detail: item.dueDate.map { "fällig " + Day.display($0) } ?? "",
-                    amount: Money.format(item.gross, code: "EUR"),
-                    tone: item.status == "overdue" ? .negative : .plain,
-                    badge: item.status)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(item.invoiceNumber).font(.headline).foregroundStyle(Theme.text)
+                        Spacer()
+                        MoneyText(text: Money.format(item.gross, code: item.currency ?? "EUR"),
+                                  tone: item.status == "overdue" ? .negative : .plain).font(.headline)
+                    }
+                    HStack {
+                        Text(item.customer ?? "—").foregroundStyle(Theme.muted)
+                        Spacer()
+                        Badge(status: item.status)
+                    }
+                    .font(.subheadline)
+                    HStack {
+                        Text("Datum \(Day.display(item.invoiceDate))")
+                        Spacer()
+                        Text("Fällig \(item.dueDate.map(Day.display) ?? "—")")
+                    }
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                }
+                .padding(.vertical, 4)
                 .accessibilityElement(children: .combine)
             }
         }
         .themedCards()
-        .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Rechnungen", systemImage: "doc.text") } }
+        .overlay {
+            if list.hasLoaded && list.items.isEmpty {
+                ContentUnavailableView("Noch keine Rechnungen", systemImage: "doc.text",
+                                       description: Text("Mit „+ Rechnung“ legst du die erste an."))
+            }
+        }
         .navigationTitle("Rechnungen")
-        .toolbar { Button("Neue Rechnung", systemImage: "plus") { adding = true } }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button("Rechnung", systemImage: "plus") { adding = true } }
         .sheet(isPresented: $adding) { InvoiceFormView { await list.load(using: app.apiClient) } }
         .refreshable { await list.load(using: app.apiClient) }
         .task { await list.load(using: app.apiClient) }
@@ -123,36 +133,55 @@ struct TaxView: View {
     @Environment(AppModel.self) private var app
     @State private var overview: TaxOverview?
     @State private var error: String?
+    @State private var editing = false
 
     var body: some View {
         List {
-            if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
-            if let settings = overview?.settings {
-                Section("Einstellungen") {
-                    LabeledContent("Steuerrücklage", value: settings.reservePercent.map { Self.percent($0) } ?? "–")
-                    LabeledContent("Standard-Steuersatz", value: settings.defaultTaxRate.map { Self.percent($0) } ?? "–")
-                }
-            }
-            Section("Umsatzsteuer je Monat") {
-                ForEach(overview?.months ?? []) { month in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(month.month).font(.headline).foregroundStyle(Theme.text)
-                        HStack { Text("USt.").foregroundStyle(Theme.muted); Spacer(); MoneyText(text: Money.format(month.outputTax ?? 0, code: "EUR")) }
-                        HStack { Text("Vorsteuer").foregroundStyle(Theme.muted); Spacer(); MoneyText(text: Money.format(month.inputTax ?? 0, code: "EUR")) }
-                        HStack { Text("Differenz").foregroundStyle(Theme.muted); Spacer(); MoneyText(text: Money.format(month.difference, code: "EUR"), tone: month.difference < 0 ? .negative : .plain) }
+            PageHeader(eyebrow: nil, title: "Steuern", subtitle: nil).plainRow()
+            InfoNote(text: "Vorbereitende Übersicht – keine Steuerberatung. Steuersätze und Behandlung sind vom Benutzer zu prüfen.").plainRow()
+            if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
+            if let overview {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        PanelHeading(title: "Einstellungen")
+                        Spacer()
+                        Button("Bearbeiten") { editing = true }.font(.footnote.weight(.semibold))
                     }
-                    .font(.subheadline)
-                    .accessibilityElement(children: .combine)
+                    LabeledContent("Steuerrücklage", value: overview.settings?.reservePercent.map(Self.percent) ?? "–")
+                    LabeledContent("Standard-Steuersatz", value: overview.settings?.defaultTaxRate.map(Self.percent) ?? "–")
                 }
+                .padding(.vertical, 4)
+                Section {
+                    ForEach(overview.months) { month in monthCard(month, code: overview.currency ?? "EUR") }
+                } header: { PanelHeading(title: "Umsatzsteuer / Vorsteuer") }
             }
         }
-        .themedList()
+        .themedCards()
         .overlay {
-            if let overview, overview.months.isEmpty { ContentUnavailableView("Keine Steuerdaten", systemImage: "percent") }
+            if let overview, overview.months.isEmpty { ContentUnavailableView("Noch keine Steuerdaten", systemImage: "percent") }
         }
-        .navigationTitle("Steuer")
+        .navigationTitle("Steuern")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $editing) { TaxSettingsFormView(current: overview?.settings) { await load() } }
         .refreshable { await load() }
         .task { await load() }
+    }
+
+    private func monthCard(_ month: TaxOverview.Month, code: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(Self.monthTitle(month.month)).font(.headline).foregroundStyle(Theme.text)
+            line("USt.", month.outputTax ?? 0, code, .plain)
+            line("Vorsteuer", month.inputTax ?? 0, code, .plain)
+            Divider().overlay(Theme.border)
+            line("Differenz", month.difference, code, month.difference < 0 ? .negative : .plain)
+        }
+        .font(.subheadline)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func line(_ title: String, _ value: Double, _ code: String, _ tone: MoneyText.Tone) -> some View {
+        HStack { Text(title).foregroundStyle(Theme.muted); Spacer(); MoneyText(text: Money.format(value, code: code), tone: tone) }
     }
 
     private func load() async {
@@ -163,5 +192,9 @@ struct TaxView: View {
 
     private static func percent(_ value: Double) -> String {
         (value / 100).formatted(.percent.precision(.fractionLength(0...2)).locale(Locale(identifier: "de_DE")))
+    }
+
+    private static func monthTitle(_ month: String) -> String {
+        Day.date(from: month + "-01")?.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "de_DE"))) ?? month
     }
 }

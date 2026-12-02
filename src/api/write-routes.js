@@ -281,4 +281,25 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
     await audit(req,req.userId,'dashboard.budget','budget',null,{amount,source:'ios'});
     res.status(204).end();
   }));
+
+  // --- Steuer-Einstellungen (wie POST /tax/settings) ---
+  router.put('/tax/settings',wrap(async(req,res)=>{
+    const reserve=parseAmount(req.body?.reservePercent,{allowNegative:false}),rate=parseAmount(req.body?.defaultTaxRate,{allowNegative:false});
+    if(!(reserve>=0&&reserve<=100))return fail(res,422,'Rücklage: bitte einen Wert zwischen 0 und 100 angeben.');
+    if(!(rate>=0&&rate<=100))return fail(res,422,'Standard-Steuersatz: bitte einen Wert zwischen 0 und 100 angeben.');
+    await db.query('INSERT INTO tax_settings(user_id,reserve_percent,default_tax_rate) VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET reserve_percent=EXCLUDED.reserve_percent,default_tax_rate=EXCLUDED.default_tax_rate,updated_at=now()',[req.userId,reserve,rate]);
+    await audit(req,req.userId,'tax.settings','tax_settings',null,{source:'ios'});
+    res.status(204).end();
+  }));
+
+  // --- Beleg einer eigenen Buchung zuordnen (oder lösen mit transactionId: null) ---
+  router.put('/receipts/:id/transaction',wrap(async(req,res)=>{
+    if(!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');
+    const transactionId=optUuid(req.body?.transactionId);
+    if(transactionId!==null&&!isUuid(transactionId))return fail(res,422,'Ungültige Auswahl.');
+    const r=await db.query('UPDATE receipts SET transaction_id=$1::uuid WHERE id=$2 AND user_id=$3 AND ($1::uuid IS NULL OR EXISTS(SELECT 1 FROM transactions WHERE id=$1::uuid AND user_id=$3 AND NOT archived)) RETURNING id',[transactionId,req.params.id,req.userId]);
+    if(!r.rowCount)return fail(res,404,'Nicht gefunden.');
+    await audit(req,req.userId,'receipt.assign','receipt',req.params.id,{source:'ios'});
+    res.status(204).end();
+  }));
 };

@@ -13,9 +13,10 @@ struct RecurringInfo: Decodable, Identifiable, Sendable {
     let accountId: String?
     let categoryId: String?
     let priceTemplate: Bool?
+    let currency: String?
     enum CodingKeys: String, CodingKey {
         case id, type, description, amount, frequency, active, account, category
-        case accountId = "account_id", categoryId = "category_id", priceTemplate = "price_template"
+        case accountId = "account_id", categoryId = "category_id", priceTemplate = "price_template", currency
         case nextDate = "next_date"
     }
     /// Bezeichnungen wie in recurring.ejs.
@@ -32,8 +33,9 @@ struct InvoiceInfo: Decodable, Identifiable, Sendable {
     let status: String
     let gross: Double
     let customer: String?
+    let currency: String?
     enum CodingKeys: String, CodingKey {
-        case id, status, gross, customer
+        case id, status, gross, customer, currency
         case invoiceNumber = "invoice_number", invoiceDate = "invoice_date", dueDate = "due_date"
     }
     var statusTitle: String { ServerTransactionStatus.title(status) }
@@ -74,4 +76,5 @@ struct TaxOverview: Decodable, Sendable {
     }
     let months: [Month]
     let settings: Settings?
+    let currency: String?
 }

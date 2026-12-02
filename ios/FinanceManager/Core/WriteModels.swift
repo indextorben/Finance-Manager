@@ -79,6 +79,15 @@ struct BudgetPayload: Encodable, Sendable {
     var amount: String
 }
 
+struct TaxSettingsPayload: Encodable, Sendable {
+    var reservePercent: String
+    var defaultTaxRate: String
+}
+
+struct ReceiptAssignPayload: Encodable, Sendable {
+    var transactionId: String?
+}
+
 /// Auswahllisten, identisch zur Web-App (accounts.ejs, app.js `categoryIcons`).
 enum Choices {
     static let accountTypes: [(key: String, title: String)] = [
@@ -97,5 +106,14 @@ enum Choices {
         ("wifi", "Internet"), ("bag", "Shopping"), ("cup-hot", "Restaurant"), ("airplane", "Reisen"),
         ("book", "Bildung"), ("shield-check", "Versicherung"), ("cash-stack", "Gehalt"),
         ("graph-up-arrow", "Investitionen"), ("gift", "Geschenke"), ("three-dots", "Sonstiges")]
+    /// SF-Symbol zum Bootstrap-Symbolnamen der Web-App.
+    static func symbol(for icon: String?) -> String {
+        ["tag": "tag", "cart3": "cart", "basket2": "basket", "house-door": "house", "lightning-charge": "bolt",
+         "car-front": "car", "bus-front": "bus", "fuel-pump": "fuelpump", "heart-pulse": "heart.text.square",
+         "film": "film", "controller": "gamecontroller", "phone": "phone", "wifi": "wifi", "bag": "bag",
+         "cup-hot": "cup.and.saucer", "airplane": "airplane", "book": "book", "shield-check": "checkmark.shield",
+         "cash-stack": "banknote", "graph-up-arrow": "chart.line.uptrend.xyaxis", "gift": "gift",
+         "three-dots": "ellipsis"][icon ?? ""] ?? "tag"
+    }
     static let categoryColors = ["#2563eb", "#4f46e5", "#0891b2", "#16a34a", "#ca8a04", "#ea580c", "#dc2626", "#db2777", "#7c3aed", "#64748b"]
 }

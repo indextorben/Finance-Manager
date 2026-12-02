@@ -169,3 +169,69 @@ extension Badge {
         self.init(text: titles[status] ?? status, color: colors[status] ?? Theme.muted)
     }
 }
+
+// MARK: - Seitenkopf wie `.page-header` der Web-App
+
+struct PageHeader: View {
+    let eyebrow: String?
+    let title: String
+    var subtitle: String?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let eyebrow {
+                Text(eyebrow.uppercased()).font(.caption2.weight(.heavy)).tracking(1.2).foregroundStyle(Theme.accent)
+            }
+            Text(title).font(.largeTitle.weight(.bold)).foregroundStyle(Theme.text).minimumScaleFactor(0.7).lineLimit(2)
+            if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Theme.muted) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Hinweisfeld wie `.alert.alert-info`.
+struct InfoNote: View {
+    let text: String
+    var body: some View {
+        Label(text, systemImage: "info.circle")
+            .font(.footnote)
+            .foregroundStyle(Theme.accent)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+    }
+}
+
+extension View {
+    /// Zeile ohne Kartenhintergrund (Kopfbereich, Hinweise) in einer Kartenliste.
+    func plainRow() -> some View {
+        self.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+    }
+}
+
+/// Kleine Zusammenfassungs-Pille (`badge rounded-pill text-bg-light border`).
+struct SummaryChip: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.footnote.weight(.medium)).foregroundStyle(Theme.text)
+            .padding(.horizontal, 14).padding(.vertical, 7)
+            .background(Theme.surface, in: Capsule())
+            .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
+    }
+}
+
+/// Kachel mit Symbol (`.account-icon`).
+struct IconTile: View {
+    let systemName: String
+    var tint: Color = Theme.accent
+    var size: CGFloat = 44
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: size * 0.42, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: size * 0.3))
+            .accessibilityHidden(true)
+    }
+}

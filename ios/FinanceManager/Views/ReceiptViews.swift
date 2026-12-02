@@ -14,17 +14,14 @@ struct ReceiptsView: View {
 
     var body: some View {
         List {
-            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
-            if let message { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative) }
-            if isUploading { HStack { ProgressView(); Text("Wird hochgeladen …").foregroundStyle(Theme.muted) } }
+            PageHeader(eyebrow: nil, title: "Belege & Dokumente", subtitle: "PDF, JPG und PNG, geschützt über authentifizierte Auslieferung.").plainRow()
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
+            if let message { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative).plainRow() }
+            if isUploading { HStack { ProgressView(); Text("Wird hochgeladen …").foregroundStyle(Theme.muted) }.plainRow() }
             ForEach(list.items) { item in
                 NavigationLink { ReceiptViewer(receipt: item) } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: item.mimeType == "application/pdf" ? "doc.richtext" : "photo")
-                            .foregroundStyle(Theme.accent)
-                            .frame(width: 36, height: 36)
-                            .background(Theme.subtle, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
-                            .accessibilityHidden(true)
+                        IconTile(systemName: item.mimeType == "application/pdf" ? "doc.richtext" : "photo", size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.originalName).foregroundStyle(Theme.text)
                             Text([Day.display(item.created), item.transactionDescription].compactMap { $0 }.joined(separator: " · "))
@@ -36,8 +33,14 @@ struct ReceiptsView: View {
             }
         }
         .themedCards()
-        .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Belege", systemImage: "paperclip") } }
+        .overlay {
+            if list.hasLoaded && list.items.isEmpty {
+                ContentUnavailableView("Noch keine Belege", systemImage: "paperclip",
+                                       description: Text("Lade ein Foto oder eine PDF-Datei hoch."))
+            }
+        }
         .navigationTitle("Belege")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 PhotosPicker(selection: $photo, matching: .images) { Image(systemName: "camera") }
@@ -94,6 +97,17 @@ struct ReceiptViewer: View {
     let receipt: ReceiptInfo
     @State private var data: Data?
     @State private var error: String?
+    @State private var notice: String?
+
+    private func assign(_ transactionId: String?) {
+        Task {
+            do {
+                try await app.apiClient?.write("receipts/\(receipt.id)/transaction", method: "PUT",
+                                               body: ReceiptAssignPayload(transactionId: transactionId))
+                notice = transactionId == nil ? "Die Zuordnung wurde gelöst." : "Der Beleg ist jetzt der Buchung zugeordnet."
+            } catch { notice = error.localizedDescription }
+        }
+    }
 
     var body: some View {
         Group {
@@ -111,6 +125,17 @@ struct ReceiptViewer: View {
         .themedScreen()
         .navigationTitle(receipt.originalName)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Menu("Buchung zuordnen", systemImage: "link") {
+                ForEach(app.data?.recent ?? []) { item in
+                    Button("\(Day.display(item.date)) · \(item.description)") { assign(item.id) }
+                }
+                Button("Zuordnung lösen", role: .destructive) { assign(nil) }
+            }
+        }
+        .alert("Zuordnung", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
+            Button("OK") { notice = nil }
+        } message: { Text(notice ?? "") }
         .task {
             guard let client = app.apiClient else { return }
             do { data = try await client.download("receipts/\(receipt.id)/file") }

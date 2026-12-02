@@ -296,3 +296,37 @@ struct BudgetFormView: View {
         await onSaved()
     }
 }
+
+struct TaxSettingsFormView: View {
+    @Environment(AppModel.self) private var app
+    let current: TaxOverview.Settings?
+    let onSaved: () async -> Void
+    @State private var reserve: String
+    @State private var rate: String
+
+    init(current: TaxOverview.Settings?, onSaved: @escaping () async -> Void) {
+        self.current = current
+        self.onSaved = onSaved
+        func text(_ value: Double?) -> String {
+            value.map { $0.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "de_DE"))) } ?? ""
+        }
+        _reserve = State(initialValue: text(current?.reservePercent))
+        _rate = State(initialValue: text(current?.defaultTaxRate))
+    }
+
+    var body: some View {
+        FormScaffold(title: "Steuer-Einstellungen", canSave: !reserve.isEmpty && !rate.isEmpty, save: save) {
+            Section {
+                TextField("Rücklage in %", text: $reserve).keyboardType(.decimalPad)
+                TextField("Standard-Steuersatz in %", text: $rate).keyboardType(.decimalPad)
+            } footer: { Text("Werte zwischen 0 und 100.") }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func save() async throws {
+        guard let client = app.apiClient else { throw APIError.unreachable("Nicht angemeldet.") }
+        try await client.write("tax/settings", method: "PUT", body: TaxSettingsPayload(reservePercent: reserve, defaultTaxRate: rate))
+        await onSaved()
+    }
+}

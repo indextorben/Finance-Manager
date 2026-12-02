@@ -13,6 +13,9 @@ struct DashboardView: View {
                         Label(error, systemImage: "wifi.exclamationmark")
                             .foregroundStyle(Theme.muted).card()
                     }
+                    PageHeader(eyebrow: model.data.map { _ in "Übersicht" }, title: "Finanzübersicht",
+                               subtitle: model.data.map { "\(Day.display($0.period.start)) – \(Day.display($0.period.end)) · \($0.period.label)" })
+                        .padding(.top, 4)
                     if let data = model.data {
                         DashboardContent(data: data) { await model.load(using: app.apiClient) }
                     } else if model.isLoading {
@@ -28,6 +31,7 @@ struct DashboardView: View {
             .refreshable { await model.load(using: app.apiClient) }
             .task { await model.load(using: app.apiClient) }
             .navigationTitle("Übersicht")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Filter", systemImage: "line.3.horizontal.decrease.circle") {

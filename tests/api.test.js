@@ -300,3 +300,24 @@ test('Monatsbudget: 401, 422, Transaktion mit Benutzer-ID',async()=>{
   assert.ok(log.some(c=>c.sql?.startsWith('INSERT INTO budgets')&&c.params[0]==='u1'&&c.params[1]===1500));
   assert.ok(log.some(c=>c.sql==='COMMIT')&&log.includes('release'));
 });
+
+test('Steuer-Einstellungen und Beleg-Zuordnung: 401, 422, 404 bei fremden Daten',async()=>{
+  const ID='3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b';
+  const bare=express().use('/api/v1',createApiRouter({db:{query:async()=>({rows:[],rowCount:0})},verifyPassword:async()=>false}));
+  await request(bare).put('/api/v1/tax/settings').send({}).expect(401);
+  await request(bare).put(`/api/v1/receipts/${ID}/transaction`).send({}).expect(401);
+  const seen=[];
+  const db={query:async(sql,params)=>{
+    if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1};
+    seen.push({sql,params});return{rows:[],rowCount:/UPDATE receipts/.test(sql)?0:1};
+  }};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false}));
+  const h=['Authorization','Bearer t'];
+  for(const body of [{reservePercent:'101',defaultTaxRate:'19'},{reservePercent:'20',defaultTaxRate:'-1'},{reservePercent:'x',defaultTaxRate:'19'}])
+    await request(app).put('/api/v1/tax/settings').set(...h).send(body).expect(422);
+  await request(app).put('/api/v1/tax/settings').set(...h).send({reservePercent:'20,5',defaultTaxRate:'19'}).expect(204);
+  assert.deepEqual(seen.find(c=>/INSERT INTO tax_settings/.test(c.sql)).params,['u1',20.5,19]);
+  await request(app).put(`/api/v1/receipts/${ID}/transaction`).set(...h).send({transactionId:'kaputt'}).expect(422);
+  await request(app).put(`/api/v1/receipts/${ID}/transaction`).set(...h).send({transactionId:ID}).expect(404);
+  assert.deepEqual(seen.at(-1).params,[ID,ID,'u1']);
+});

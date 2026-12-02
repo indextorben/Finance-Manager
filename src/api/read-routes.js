@@ -73,14 +73,14 @@ module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccoun
 
   // Wiederkehrende Buchungen wie /recurring.
   router.get('/recurring',wrap(async(req,res)=>{
-    const {rows}=await db.query(`SELECT r.id,r.type,r.description,r.amount::float8 AS amount,r.frequency,to_char(r.next_date,'YYYY-MM-DD') AS next_date,r.active,r.account_id,r.category_id,r.price_template,a.name AS account,c.name AS category FROM recurring_transactions r LEFT JOIN accounts a ON a.id=r.account_id AND a.user_id=r.user_id LEFT JOIN categories c ON c.id=r.category_id AND c.user_id=r.user_id WHERE r.user_id=$1 ORDER BY r.active DESC,r.next_date,r.created_at DESC`,[req.userId]);
+    const {rows}=await db.query(`SELECT r.id,r.type,r.description,r.amount::float8 AS amount,r.frequency,to_char(r.next_date,'YYYY-MM-DD') AS next_date,r.active,r.account_id,r.category_id,r.price_template,COALESCE(a.currency,$2) AS currency,a.name AS account,c.name AS category FROM recurring_transactions r LEFT JOIN accounts a ON a.id=r.account_id AND a.user_id=r.user_id LEFT JOIN categories c ON c.id=r.category_id AND c.user_id=r.user_id WHERE r.user_id=$1 ORDER BY r.active DESC,r.next_date,r.created_at DESC`,[req.userId,req.currency]);
     res.set('Cache-Control','no-store').json(rows);
   }));
 
   // Rechnungen wie /invoices.
   router.get('/invoices',wrap(async(req,res)=>{
     const {rows}=await db.query(`SELECT i.id,i.invoice_number,to_char(i.invoice_date,'YYYY-MM-DD') AS invoice_date,to_char(i.due_date,'YYYY-MM-DD') AS due_date,i.status,i.net_amount::float8 AS net,i.tax_amount::float8 AS tax,i.gross_amount::float8 AS gross,to_char(i.payment_date,'YYYY-MM-DD') AS payment_date,i.notes,cu.name AS customer FROM invoices i LEFT JOIN customers cu ON cu.id=i.customer_id AND cu.user_id=i.user_id WHERE i.user_id=$1 ORDER BY i.invoice_date DESC,i.created_at DESC`,[req.userId]);
-    res.set('Cache-Control','no-store').json(rows);
+    res.set('Cache-Control','no-store').json(rows.map(r=>({...r,currency:req.currency})));
   }));
 
   // Belege wie /receipts (nur Angaben, die Dateien selbst liefert die Schnittstelle nicht).
@@ -95,7 +95,7 @@ module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccoun
       db.query(`SELECT to_char(period_month,'YYYY-MM') AS month,output_tax::float8 AS output_tax,input_tax::float8 AS input_tax FROM vw_tax_overview WHERE user_id=$1 ORDER BY period_month DESC`,[req.userId]),
       db.query('SELECT reserve_percent::float8 AS reserve_percent,default_tax_rate::float8 AS default_tax_rate FROM tax_settings WHERE user_id=$1',[req.userId])
     ]);
-    res.set('Cache-Control','no-store').json({months:months.rows,settings:settings.rows[0]??null});
+    res.set('Cache-Control','no-store').json({months:months.rows,settings:settings.rows[0]??null,currency:req.currency});
   }));
 
   // Protokoll wie /audit: eigene Einträge, Administratoren sehen alle (die letzten 300).
