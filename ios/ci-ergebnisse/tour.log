@@ -1,0 +1,333 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project FinanceManager.xcodeproj -scheme FinanceManager -destination "platform=iOS Simulator,name=iPhone 16 Pro" -derivedDataPath build -resultBundlePath ../tour.xcresult CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Writing result bundle at path:
+	/Users/runner/work/Finance-Manager/Finance-Manager/tour.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:7E7A621B-1D27-402C-8395-9E86FC5A14FA, OS:26.2, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:7E7A621B-1D27-402C-8395-9E86FC5A14FA, OS:26.2, name:iPhone 16 Pro }
+2026-12-02 23:17:01.365607+0000 FinanceManagerUITests-Runner[21937:62834] [UIKit App Config] `UIScene` lifecycle will soon be required. Failure to adopt will result in an assert in the future.
+2026-12-02 23:17:01.375167+0000 FinanceManagerUITests-Runner[21937:62834] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-02 23:17:22.152.
+Test Suite 'FinanceManagerUITests.xctest' started at 2026-12-02 23:17:22.154.
+Test Suite 'ScreenshotTourTests' started at 2026-12-02 23:17:22.154.
+Test Case '-[FinanceManagerUITests.ScreenshotTourTests testTourDark]' started.
+    t =     0.00s Start Test at 2026-12-02 23:17:22.155
+    t =     2.46s Set Up
+    t =     2.68s Open com.indextorben.financemanager
+    t =     2.68s     Launch com.indextorben.financemanager
+    t =    23.07s         Setting up automation session
+    t =    25.13s         Wait for com.indextorben.financemanager to idle
+    t =    27.52s Waiting 10.0s for "login.server" TextField to exist
+    t =    28.56s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =    28.56s         Checking existence of `"login.server" TextField`
+    t =    28.76s Find the Target Application 'com.indextorben.financemanager'
+    t =    29.03s Added attachment named 'login-dark'
+    t =    29.03s Tap "login.server" TextField
+    t =    29.03s     Wait for com.indextorben.financemanager to idle
+    t =    29.04s     Find the "login.server" TextField
+    t =    29.07s     Check for interrupting elements affecting "login.server" TextField
+    t =    29.16s     Synthesize event
+    t =    29.62s     Wait for com.indextorben.financemanager to idle
+    t =    31.69s Find the "login.server" TextField
+    t =    32.37s Type '127.0.0.1:3001' into "login.server" TextField
+    t =    32.37s     Wait for com.indextorben.financemanager to idle
+    t =    32.38s     Find the "login.server" TextField
+    t =    32.44s     Check for interrupting elements affecting "login.server" TextField
+    t =    32.69s     Synthesize event
+    t =    33.18s     Wait for com.indextorben.financemanager to idle
+    t =    33.26s Tap "login.user" TextField
+    t =    33.26s     Wait for com.indextorben.financemanager to idle
+    t =    33.27s     Find the "login.user" TextField
+    t =    33.36s     Check for interrupting elements affecting "login.user" TextField
+    t =    33.47s     Synthesize event
+    t =    34.00s     Wait for com.indextorben.financemanager to idle
+    t =    34.15s Type 'demo' into "login.user" TextField
+    t =    34.15s     Wait for com.indextorben.financemanager to idle
+    t =    34.17s     Find the "login.user" TextField
+    t =    34.27s     Check for interrupting elements affecting "login.user" TextField
+    t =    34.37s     Synthesize event
+    t =    34.65s     Wait for com.indextorben.financemanager to idle
+    t =    34.67s Tap "login.password" SecureTextField
+    t =    34.67s     Wait for com.indextorben.financemanager to idle
+    t =    34.67s     Find the "login.password" SecureTextField
+    t =    34.74s     Check for interrupting elements affecting "login.password" SecureTextField
+    t =    34.88s     Synthesize event
+    t =    35.21s     Wait for com.indextorben.financemanager to idle
+    t =    35.29s Type '115253382adf69705c...' into "login.password" SecureTextField
+    t =    35.29s     Wait for com.indextorben.financemanager to idle
+    t =    35.30s     Find the "login.password" SecureTextField
+    t =    35.42s     Check for interrupting elements affecting "login.password" SecureTextField
+    t =    35.49s     Synthesize event
+    t =    36.20s     Wait for com.indextorben.financemanager to idle
+    t =    36.44s Type '<redacted>' into "login.password" SecureTextField
+    t =    36.44s     Wait for com.indextorben.financemanager to idle
+    t =    36.45s     Find the "login.password" SecureTextField
+    t =    36.57s     Check for interrupting elements affecting "login.password" SecureTextField
+    t =    36.70s     Synthesize event
+    t =    36.96s     Wait for com.indextorben.financemanager to idle
+    t =    37.29s Find the Target Application 'com.indextorben.financemanager'
+    t =    37.69s Added attachment named 'login-ausgefuellt-dark'
+    t =    37.69s Tap "login.submit" Button
+    t =    37.69s     Wait for com.indextorben.financemanager to idle
+    t =    37.69s     Find the "login.submit" Button
+    t =    37.74s     Check for interrupting elements affecting "login.submit" Button
+    t =    37.78s     Synthesize event
+    t =    38.12s     Wait for com.indextorben.financemanager to idle
+    t =    38.46s Waiting 25.0s for "Übersicht" Button to exist
+    t =    39.54s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    39.55s         Checking existence of `"Übersicht" Button`
+    t =    39.70s         Capturing element debug description
+    t =    40.53s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    40.53s         Checking existence of `"Übersicht" Button`
+    t =    40.60s         Capturing element debug description
+    t =    41.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    41.56s         Checking existence of `"Übersicht" Button`
+    t =    41.85s         Capturing element debug description
+    t =    42.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    42.47s         Checking existence of `"Übersicht" Button`
+    t =    42.54s         Capturing element debug description
+    t =    43.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    43.48s         Checking existence of `"Übersicht" Button`
+    t =    43.54s         Capturing element debug description
+    t =    44.49s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    44.49s         Checking existence of `"Übersicht" Button`
+    t =    44.53s         Capturing element debug description
+    t =    45.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    45.47s         Checking existence of `"Übersicht" Button`
+    t =    45.53s         Capturing element debug description
+    t =    46.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    46.48s         Checking existence of `"Übersicht" Button`
+    t =    46.56s         Capturing element debug description
+    t =    47.50s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    47.50s         Checking existence of `"Übersicht" Button`
+    t =    47.54s         Capturing element debug description
+    t =    48.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    48.48s         Checking existence of `"Übersicht" Button`
+    t =    48.52s         Capturing element debug description
+    t =    49.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    49.47s         Checking existence of `"Übersicht" Button`
+    t =    49.54s         Capturing element debug description
+    t =    50.50s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    50.50s         Checking existence of `"Übersicht" Button`
+    t =    50.58s         Capturing element debug description
+    t =    51.53s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    51.53s         Checking existence of `"Übersicht" Button`
+    t =    51.57s         Capturing element debug description
+    t =    52.50s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    52.50s         Checking existence of `"Übersicht" Button`
+    t =    52.53s         Capturing element debug description
+    t =    53.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    53.48s         Checking existence of `"Übersicht" Button`
+    t =    53.53s         Capturing element debug description
+    t =    54.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    54.48s         Checking existence of `"Übersicht" Button`
+    t =    54.56s         Capturing element debug description
+    t =    55.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    55.49s         Checking existence of `"Übersicht" Button`
+    t =    55.60s         Capturing element debug description
+    t =    56.56s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    56.56s         Checking existence of `"Übersicht" Button`
+    t =    56.60s         Capturing element debug description
+    t =    57.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    57.55s         Checking existence of `"Übersicht" Button`
+    t =    57.60s         Capturing element debug description
+    t =    58.56s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    58.56s         Checking existence of `"Übersicht" Button`
+    t =    58.61s         Capturing element debug description
+    t =    59.53s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    59.54s         Checking existence of `"Übersicht" Button`
+    t =    59.61s         Capturing element debug description
+    t =    60.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    60.56s         Checking existence of `"Übersicht" Button`
+    t =    60.69s         Capturing element debug description
+    t =    61.54s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    61.54s         Checking existence of `"Übersicht" Button`
+    t =    61.61s         Capturing element debug description
+    t =    62.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    62.47s         Checking existence of `"Übersicht" Button`
+    t =    62.55s         Capturing element debug description
+    t =    63.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    63.47s         Checking existence of `"Übersicht" Button`
+    t =    63.54s         Capturing element debug description
+    t =    63.55s     Checking existence of `"Übersicht" Button`
+    t =    63.60s Collecting debug information to assist test failure triage
+    t =    63.60s     Requesting snapshot of accessibility hierarchy for app with pid 22493
+    t =    63.71s Find the Target Application 'com.indextorben.financemanager'
+    t =    63.95s Added attachment named 'login-fehlgeschlagen-dark'
+/Users/runner/work/Finance-Manager/Finance-Manager/ios/FinanceManagerUITests/ScreenshotTourTests.swift:40: error: -[FinanceManagerUITests.ScreenshotTourTests testTourDark] : XCTAssertTrue failed - Anmeldung fehlgeschlagen
+    t =    64.67s Tear Down
+Test Case '-[FinanceManagerUITests.ScreenshotTourTests testTourDark]' failed (65.078 seconds).
+Test Case '-[FinanceManagerUITests.ScreenshotTourTests testTourLight]' started.
+    t =     0.00s Start Test at 2026-12-02 23:18:27.236
+    t =     0.11s Set Up
+    t =     0.11s Open com.indextorben.financemanager
+    t =     0.11s     Launch com.indextorben.financemanager
+    t =     0.11s         Terminate com.indextorben.financemanager:22493
+    t =     4.12s         Setting up automation session
+    t =     6.23s         Wait for com.indextorben.financemanager to idle
+    t =     8.29s Waiting 10.0s for "login.server" TextField to exist
+    t =     9.34s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =     9.34s         Checking existence of `"login.server" TextField`
+    t =     9.64s Find the Target Application 'com.indextorben.financemanager'
+    t =     9.93s Added attachment named 'login-light'
+    t =     9.94s Tap "login.server" TextField
+    t =     9.94s     Wait for com.indextorben.financemanager to idle
+    t =     9.95s     Find the "login.server" TextField
+    t =    10.04s     Check for interrupting elements affecting "login.server" TextField
+    t =    10.20s     Synthesize event
+    t =    10.57s     Wait for com.indextorben.financemanager to idle
+    t =    11.87s Find the "login.server" TextField
+    t =    12.20s Type '127.0.0.1:3001' into "login.server" TextField
+    t =    12.20s     Wait for com.indextorben.financemanager to idle
+    t =    12.20s     Find the "login.server" TextField
+    t =    12.36s     Check for interrupting elements affecting "login.server" TextField
+    t =    12.54s     Synthesize event
+    t =    13.00s     Wait for com.indextorben.financemanager to idle
+    t =    13.01s Tap "login.user" TextField
+    t =    13.01s     Wait for com.indextorben.financemanager to idle
+    t =    13.06s     Find the "login.user" TextField
+    t =    13.20s     Check for interrupting elements affecting "login.user" TextField
+    t =    13.30s     Synthesize event
+    t =    13.70s     Wait for com.indextorben.financemanager to idle
+    t =    14.14s Type 'demo' into "login.user" TextField
+    t =    14.14s     Wait for com.indextorben.financemanager to idle
+    t =    14.31s     Find the "login.user" TextField
+    t =    14.49s     Check for interrupting elements affecting "login.user" TextField
+    t =    14.58s     Synthesize event
+    t =    14.87s     Wait for com.indextorben.financemanager to idle
+    t =    15.05s Tap "login.password" SecureTextField
+    t =    15.05s     Wait for com.indextorben.financemanager to idle
+    t =    15.13s     Find the "login.password" SecureTextField
+    t =    15.28s     Check for interrupting elements affecting "login.password" SecureTextField
+    t =    15.38s     Synthesize event
+    t =    15.96s     Wait for com.indextorben.financemanager to idle
+    t =    16.22s Type '115253382adf69705c...' into "login.password" SecureTextField
+    t =    16.22s     Wait for com.indextorben.financemanager to idle
+    t =    16.24s     Find the "login.password" SecureTextField
+    t =    16.51s     Check for interrupting elements affecting "login.password" SecureTextField
+    t =    16.59s     Synthesize event
+    t =    17.20s     Wait for com.indextorben.financemanager to idle
+    t =    17.21s Type '<redacted>' into "login.password" SecureTextField
+    t =    17.21s     Wait for com.indextorben.financemanager to idle
+    t =    17.22s     Find the "login.password" SecureTextField
+    t =    17.30s     Check for interrupting elements affecting "login.password" SecureTextField
+    t =    17.38s     Synthesize event
+    t =    17.63s     Wait for com.indextorben.financemanager to idle
+    t =    17.88s Find the Target Application 'com.indextorben.financemanager'
+    t =    18.55s Added attachment named 'login-ausgefuellt-light'
+    t =    18.56s Tap "login.submit" Button
+    t =    18.56s     Wait for com.indextorben.financemanager to idle
+    t =    18.56s     Find the "login.submit" Button
+    t =    18.62s     Check for interrupting elements affecting "login.submit" Button
+    t =    18.66s     Synthesize event
+    t =    18.97s     Wait for com.indextorben.financemanager to idle
+    t =    19.27s Waiting 25.0s for "Übersicht" Button to exist
+    t =    20.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    20.33s         Checking existence of `"Übersicht" Button`
+    t =    20.44s         Capturing element debug description
+    t =    21.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    21.28s         Checking existence of `"Übersicht" Button`
+    t =    21.39s         Capturing element debug description
+    t =    22.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    22.28s         Checking existence of `"Übersicht" Button`
+    t =    22.42s         Capturing element debug description
+    t =    23.30s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    23.31s         Checking existence of `"Übersicht" Button`
+    t =    23.83s         Capturing element debug description
+    t =    24.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    24.34s         Checking existence of `"Übersicht" Button`
+    t =    24.40s         Capturing element debug description
+    t =    25.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    25.34s         Checking existence of `"Übersicht" Button`
+    t =    25.39s         Capturing element debug description
+    t =    26.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    26.34s         Checking existence of `"Übersicht" Button`
+    t =    26.45s         Capturing element debug description
+    t =    27.27s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    27.28s         Checking existence of `"Übersicht" Button`
+    t =    27.53s         Capturing element debug description
+    t =    28.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    28.33s         Checking existence of `"Übersicht" Button`
+    t =    28.41s         Capturing element debug description
+    t =    29.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    29.34s         Checking existence of `"Übersicht" Button`
+    t =    29.50s         Capturing element debug description
+    t =    30.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    30.32s         Checking existence of `"Übersicht" Button`
+    t =    30.42s         Capturing element debug description
+    t =    31.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    31.28s         Checking existence of `"Übersicht" Button`
+    t =    31.40s         Capturing element debug description
+    t =    32.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    32.34s         Checking existence of `"Übersicht" Button`
+    t =    32.44s         Capturing element debug description
+    t =    33.29s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    33.29s         Checking existence of `"Übersicht" Button`
+    t =    33.40s         Capturing element debug description
+    t =    34.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    34.34s         Checking existence of `"Übersicht" Button`
+    t =    34.43s         Capturing element debug description
+    t =    35.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    35.34s         Checking existence of `"Übersicht" Button`
+    t =    35.39s         Capturing element debug description
+    t =    36.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    36.34s         Checking existence of `"Übersicht" Button`
+    t =    36.39s         Capturing element debug description
+    t =    37.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    37.32s         Checking existence of `"Übersicht" Button`
+    t =    37.37s         Capturing element debug description
+    t =    38.29s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    38.29s         Checking existence of `"Übersicht" Button`
+    t =    38.34s         Capturing element debug description
+    t =    39.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    39.28s         Checking existence of `"Übersicht" Button`
+    t =    39.36s         Capturing element debug description
+    t =    40.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    40.28s         Checking existence of `"Übersicht" Button`
+    t =    40.33s         Capturing element debug description
+    t =    41.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    41.35s         Checking existence of `"Übersicht" Button`
+    t =    41.49s         Capturing element debug description
+    t =    42.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    42.34s         Checking existence of `"Übersicht" Button`
+    t =    42.41s         Capturing element debug description
+    t =    43.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    43.28s         Checking existence of `"Übersicht" Button`
+    t =    43.39s         Capturing element debug description
+    t =    44.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    44.28s         Checking existence of `"Übersicht" Button`
+    t =    44.43s         Capturing element debug description
+    t =    44.43s     Checking existence of `"Übersicht" Button`
+    t =    44.50s Collecting debug information to assist test failure triage
+    t =    44.50s     Requesting snapshot of accessibility hierarchy for app with pid 24258
+    t =    44.60s Find the Target Application 'com.indextorben.financemanager'
+    t =    44.89s Added attachment named 'login-fehlgeschlagen-light'
+/Users/runner/work/Finance-Manager/Finance-Manager/ios/FinanceManagerUITests/ScreenshotTourTests.swift:40: error: -[FinanceManagerUITests.ScreenshotTourTests testTourLight] : XCTAssertTrue failed - Anmeldung fehlgeschlagen
+    t =    44.92s Tear Down
+Test Case '-[FinanceManagerUITests.ScreenshotTourTests testTourLight]' failed (45.326 seconds).
+Test Suite 'ScreenshotTourTests' failed at 2026-12-02 23:19:12.560.
+	 Executed 2 tests, with 2 failures (0 unexpected) in 110.404 (110.406) seconds
+Test Suite 'FinanceManagerUITests.xctest' failed at 2026-12-02 23:19:12.560.
+	 Executed 2 tests, with 2 failures (0 unexpected) in 110.404 (110.407) seconds
+Test Suite 'All tests' failed at 2026-12-02 23:19:12.561.
+	 Executed 2 tests, with 2 failures (0 unexpected) in 110.404 (110.408) seconds
+2026-12-02 23:21:00.968 xcodebuild[4231:15606] [MT] IDETestOperationsObserverDebug: 790.963 elapsed -- Testing started completed.
+2026-12-02 23:21:00.969 xcodebuild[4231:15606] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-02 23:21:00.969 xcodebuild[4231:15606] [MT] IDETestOperationsObserverDebug: 790.981 sec, +790.981 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Finance-Manager/Finance-Manager/tour.xcresult
+
+Failing tests:
+	ScreenshotTourTests.testTourDark()
+	ScreenshotTourTests.testTourLight()
+
+** TEST EXECUTE FAILED **
+
+Testing started
