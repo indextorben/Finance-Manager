@@ -34,3 +34,22 @@ targets:
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  FinanceManagerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [FinanceManagerUITests]
+    dependencies:
+      - target: FinanceManager
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: FinanceManager
+        PRODUCT_BUNDLE_IDENTIFIER: com.indextorben.financemanager.uitests
+schemes:
+  FinanceManager:
+    build:
+      targets:
+        FinanceManager: all
+    test:
+      targets: [FinanceManagerUITests]

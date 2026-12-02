@@ -15,6 +15,7 @@ struct LoginView: View {
                     TextField("z. B. raspberrypi.local", text: $server)
                         .keyboardType(.URL)
                         .textContentType(.URL)
+                        .accessibilityIdentifier("login.server")
                 } header: {
                     Text("Adresse des Raspberry Pi")
                 } footer: {
@@ -23,8 +24,10 @@ struct LoginView: View {
                 Section {
                     TextField("Benutzername oder E-Mail", text: $user)
                         .textContentType(.username)
+                        .accessibilityIdentifier("login.user")
                     SecureField("Passwort", text: $password)
                         .textContentType(.password)
+                        .accessibilityIdentifier("login.password")
                 } header: {
                     Text("Zugang wie in der Web-App")
                 } footer: {
@@ -42,6 +45,7 @@ struct LoginView: View {
                         .frame(maxWidth: .infinity)
                     }
                     .disabled(isBusy || server.isEmpty || user.isEmpty || password.isEmpty)
+                    .accessibilityIdentifier("login.submit")
                 }
             }
             .themedList()

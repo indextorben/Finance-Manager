@@ -1,0 +1,83 @@
+name: iOS-Build und Bildschirmprüfung
+
+on:
+  push:
+    branches: [feature/ios-parity]
+    paths: ['ios/**', 'src/api/**', '.github/workflows/ios.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-und-tour:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Werkzeuge installieren
+        run: brew install xcodegen postgresql@16
+
+      - name: Projekt erzeugen
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: App bauen (Simulator)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project FinanceManager.xcodeproj -scheme FinanceManager \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../build.log | tail -n 40
+
+      - name: Datenbank und API mit erfundenen Demodaten starten
+        run: |
+          export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+          initdb -D "$RUNNER_TEMP/pg" -A trust -U postgres >/dev/null
+          pg_ctl -D "$RUNNER_TEMP/pg" -o "-p 5544 -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" -w start
+          createdb -h localhost -p 5544 -U postgres demo
+          npm ci --omit=dev
+          export DATABASE_URL="postgres://postgres@localhost:5544/demo"
+          node scripts/migrate.js
+          DEMO_PASSWORD="$(openssl rand -hex 12)"
+          echo "::add-mask::$DEMO_PASSWORD"
+          echo "DEMO_PASSWORD=$DEMO_PASSWORD" >> "$GITHUB_ENV"
+          DEMO_PASSWORD="$DEMO_PASSWORD" node ios/ci/seed-demo.js
+          API_PORT=3001 SESSION_SECRET="$(openssl rand -hex 16)" nohup node src/api/server.js > "$GITHUB_WORKSPACE/api.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3001/api/v1/health >/dev/null && break; sleep 1; done
+          tail -n 5 "$GITHUB_WORKSPACE/api.log"
+
+      - name: Oberflächentest mit Bildschirmfotos
+        working-directory: ios
+        env:
+          TEST_RUNNER_FM_SERVER: 127.0.0.1:3001
+          TEST_RUNNER_FM_USER: demo
+          TEST_RUNNER_FM_SHOT_DIR: ${{ runner.temp }}/shots
+        run: |
+          set -o pipefail
+          export TEST_RUNNER_FM_PASSWORD="$DEMO_PASSWORD"
+          DEVICE=$(xcrun simctl list devices available | grep -m1 -o 'iPhone 1[0-9][^(]*' | sed 's/ *$//')
+          echo "Gerät: $DEVICE"
+          xcodebuild test-without-building -project FinanceManager.xcodeproj -scheme FinanceManager \
+            -destination "platform=iOS Simulator,name=$DEVICE" -derivedDataPath build \
+            -resultBundlePath ../tour.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../tour.log | tail -n 40
+
+      - name: Ergebnisse sammeln
+        if: always()
+        run: |
+          mkdir -p ios/ci-ergebnisse
+          cp build.log tour.log api.log ios/ci-ergebnisse/ 2>/dev/null || true
+          cp -R "$RUNNER_TEMP/shots" ios/ci-ergebnisse/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-ergebnisse
+          path: |
+            ios/ci-ergebnisse
+            tour.xcresult
+          retention-days: 14
