@@ -1,0 +1,149 @@
+import SwiftUI
+
+private struct SimpleList<Item: Decodable & Sendable & Identifiable, Row: View>: View {
+    @Environment(AppModel.self) private var app
+    let title: String
+    let emptyTitle: String
+    let icon: String
+    @State var list: RemoteList<Item>
+    @ViewBuilder let row: (Item) -> Row
+
+    var body: some View {
+        List {
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            ForEach(list.items) { item in row(item).accessibilityElement(children: .combine) }
+        }
+        .themedList()
+        .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView(emptyTitle, systemImage: icon) } }
+        .navigationTitle(title)
+        .refreshable { await list.load(using: app.apiClient) }
+        .task { await list.load(using: app.apiClient) }
+    }
+}
+
+private struct TwoLines: View {
+    let title: String
+    let detail: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).foregroundStyle(Theme.text)
+            if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Theme.muted) }
+        }
+    }
+}
+
+struct AuditView: View {
+    var body: some View {
+        SimpleList(title: "Protokoll", emptyTitle: "Keine Einträge", icon: "clock.arrow.circlepath",
+                   list: RemoteList<AuditEntry>(path: "audit")) { entry in
+            TwoLines(title: entry.action,
+                     detail: [entry.when, entry.userName, entry.entityType, entry.ip].compactMap { $0 }.joined(separator: " · "))
+        }
+    }
+}
+
+struct UsersView: View {
+    var body: some View {
+        SimpleList(title: "Benutzer", emptyTitle: "Keine Benutzer", icon: "person.2",
+                   list: RemoteList<UserInfo>(path: "users")) { user in
+            TwoLines(title: user.name,
+                     detail: [user.username, user.email, user.role == "ADMIN" ? "Administrator" : "Benutzer",
+                              user.active ? nil : "deaktiviert"].compactMap { $0 }.joined(separator: " · "))
+                .opacity(user.active ? 1 : 0.6)
+        }
+    }
+}
+
+struct MasterDataView: View {
+    let kind: String
+    let title: String
+    let icon: String
+    var body: some View {
+        SimpleList(title: title, emptyTitle: "Keine Einträge", icon: icon,
+                   list: RemoteList<MasterItem>(path: "master/\(kind)")) { item in
+            TwoLines(title: item.name, detail: item.detail)
+                .opacity(item.archived == true ? 0.6 : 1)
+        }
+    }
+}
+
+struct ImportsView: View {
+    var body: some View {
+        SimpleList(title: "Import", emptyTitle: "Noch keine Importe", icon: "square.and.arrow.down",
+                   list: RemoteList<ImportInfo>(path: "imports")) { item in
+            TwoLines(title: item.filename ?? "Import", detail: [Day.display(item.created), item.status].joined(separator: " · "))
+        }
+    }
+}
+
+struct AccountView: View {
+    @Environment(AppModel.self) private var app
+    @State private var profile: AccountProfile?
+    @State private var error: String?
+    @State private var confirmSignOut = false
+
+    var body: some View {
+        List {
+            if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            if let profile {
+                Section("Profil") {
+                    LabeledContent("Name", value: profile.name)
+                    LabeledContent("Benutzername", value: profile.username)
+                    LabeledContent("E-Mail", value: profile.email)
+                    LabeledContent("Rolle", value: profile.isAdmin ? "Administrator" : "Benutzer")
+                    LabeledContent("Währung", value: profile.currency)
+                    LabeledContent("Darstellung (Web)", value: profile.themeTitle)
+                }
+            }
+            Section { Button("Abmelden", role: .destructive) { confirmSignOut = true } }
+        }
+        .themedList()
+        .navigationTitle("Konto")
+        .confirmationDialog("Wirklich abmelden?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+            Button("Abmelden", role: .destructive) { Task { await app.signOut() } }
+        } message: {
+            Text(app.outbox.isEmpty ? "Danach ist eine neue Anmeldung nötig."
+                 : "\(app.outbox.count) noch nicht übertragene Buchungen gehen dabei verloren.")
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard let client = app.apiClient else { return }
+        do { profile = try await client.get("account", as: AccountProfile.self); error = nil }
+        catch { self.error = error.localizedDescription }
+    }
+}
+
+struct UpdatesView: View {
+    @Environment(AppModel.self) private var app
+    @State private var status: UpdateStatus?
+    @State private var error: String?
+
+    var body: some View {
+        List {
+            if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            if let status {
+                Section {
+                    LabeledContent("Status", value: status.title)
+                    if let message = status.error { Text(message).foregroundStyle(Theme.negative) }
+                    LabeledContent("Repository", value: status.repo ?? "–")
+                    LabeledContent("Zweig", value: status.branch ?? "–")
+                    LabeledContent("Installiert", value: status.currentCommit.map { String($0.prefix(7)) } ?? "unbekannt")
+                    LabeledContent("Neueste", value: status.latestCommit.map { String($0.prefix(7)) } ?? "–")
+                    if let message = status.latestMessage { Text(message).font(.footnote).foregroundStyle(Theme.muted) }
+                }
+            }
+        }
+        .themedList()
+        .navigationTitle("Updates")
+        .refreshable { await load() }
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard let client = app.apiClient else { return }
+        do { status = try await client.get("updates", as: UpdateStatus.self); error = nil }
+        catch { self.error = error.localizedDescription }
+    }
+}

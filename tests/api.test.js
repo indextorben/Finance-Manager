@@ -103,3 +103,35 @@ test('Wiederkehrend, Rechnungen, Belege, Steuer: 401 ohne Token, alle Abfragen m
   assert.equal(seen.length,5);
   assert.ok(seen.every(p=>p[0]==='u1'));
 });
+
+test('Protokoll, Benutzer, Updates, Konto, Stammdaten: Token- und Rollenprüfung',async()=>{
+  const none={query:async()=>({rows:[],rowCount:0})};
+  const bare=express().use('/api/v1',createApiRouter({db:none,verifyPassword:async()=>false}));
+  for(const path of ['audit','users','updates','account','master/customers','imports'])await request(bare).get(`/api/v1/${path}`).expect(401);
+
+  const make=role=>{
+    const seen=[];
+    const db={query:async(sql,params)=>{
+      if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role,currency:'EUR'}],rowCount:1};
+      seen.push({sql,params});return{rows:[{id:'x',user_id:'u1',name:'N',created_at:'t'}],rowCount:1};
+    }};
+    const updateChecker={getStatus:()=>({status:'current',checkedAt:new Date().toISOString()}),checkForUpdates:async()=>({status:'current'})};
+    return{seen,app:express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false,updateChecker}))};
+  };
+  const user=make('USER'),admin=make('ADMIN'),h=['Authorization','Bearer t'];
+  await request(user.app).get('/api/v1/users').set(...h).expect(403);
+  await request(user.app).get('/api/v1/updates').set(...h).expect(403);
+  assert.equal(user.seen.length,0,'Benutzer ohne Adminrolle löst keine Abfrage aus');
+  await request(admin.app).get('/api/v1/users').set(...h).expect(200);
+  await request(admin.app).get('/api/v1/updates').set(...h).expect(200);
+
+  await request(user.app).get('/api/v1/audit').set(...h).expect(200);
+  assert.deepEqual(user.seen[0].params,['u1',false]);
+  await request(admin.app).get('/api/v1/audit').set(...h).expect(200);
+  assert.deepEqual(admin.seen.at(-1).params,['u1',true]);
+
+  const master=await request(user.app).get('/api/v1/master/customers').set(...h).expect(200);
+  assert.equal(master.body[0].user_id,undefined);
+  await request(user.app).get('/api/v1/master/users').set(...h).expect(404);
+  await request(user.app).get('/api/v1/master/customers;drop').set(...h).expect(404);
+});

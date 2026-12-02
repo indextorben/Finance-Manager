@@ -30,29 +30,44 @@ struct MoreItem: Identifiable {
 }
 
 struct MoreView: View {
-    /// Wird mit jeder fertigen Seite länger (Reihenfolge wie in `ios/PARITAET.md`).
-    private var items: [MoreItem] { [
-        MoreItem(id: "accounts", title: "Konten", icon: "building.columns", destination: AnyView(AccountsView())),
-        MoreItem(id: "categories", title: "Kategorien", icon: "tag", destination: AnyView(CategoriesView())),
-        MoreItem(id: "recurring", title: "Wiederkehrend", icon: "repeat", destination: AnyView(RecurringView())),
-        MoreItem(id: "invoices", title: "Rechnungen", icon: "doc.text", destination: AnyView(InvoicesView())),
-        MoreItem(id: "receipts", title: "Belege", icon: "paperclip", destination: AnyView(ReceiptsView())),
-        MoreItem(id: "tax", title: "Steuer", icon: "percent", destination: AnyView(TaxView()))
-    ] }
+    @Environment(AppModel.self) private var app
+    @State private var isAdmin = false
+
+    /// Reihenfolge wie in der Seitenleiste der Web-App. Der Server prüft die Rolle zusätzlich.
+    private var items: [MoreItem] {
+        var result = [
+            MoreItem(id: "accounts", title: "Konten", icon: "building.columns", destination: AnyView(AccountsView())),
+            MoreItem(id: "categories", title: "Kategorien", icon: "tag", destination: AnyView(CategoriesView())),
+            MoreItem(id: "recurring", title: "Wiederkehrend", icon: "repeat", destination: AnyView(RecurringView())),
+            MoreItem(id: "invoices", title: "Rechnungen", icon: "doc.text", destination: AnyView(InvoicesView())),
+            MoreItem(id: "receipts", title: "Belege", icon: "paperclip", destination: AnyView(ReceiptsView())),
+            MoreItem(id: "tax", title: "Steuer", icon: "percent", destination: AnyView(TaxView())),
+            MoreItem(id: "customers", title: "Kunden", icon: "person.2", destination: AnyView(MasterDataView(kind: "customers", title: "Kunden", icon: "person.2"))),
+            MoreItem(id: "suppliers", title: "Lieferanten", icon: "shippingbox", destination: AnyView(MasterDataView(kind: "suppliers", title: "Lieferanten", icon: "shippingbox"))),
+            MoreItem(id: "projects", title: "Projekte", icon: "folder", destination: AnyView(MasterDataView(kind: "projects", title: "Projekte", icon: "folder"))),
+            MoreItem(id: "imports", title: "Import", icon: "square.and.arrow.down", destination: AnyView(ImportsView())),
+            MoreItem(id: "audit", title: "Protokoll", icon: "clock.arrow.circlepath", destination: AnyView(AuditView()))
+        ]
+        if isAdmin {
+            result.append(MoreItem(id: "updates", title: "Updates", icon: "icloud.and.arrow.down", destination: AnyView(UpdatesView())))
+            result.append(MoreItem(id: "users", title: "Benutzer", icon: "person.badge.shield.checkmark", destination: AnyView(UsersView())))
+        }
+        result.append(MoreItem(id: "account", title: "Konto", icon: "person.crop.circle", destination: AnyView(AccountView())))
+        return result
+    }
 
     var body: some View {
         NavigationStack {
-            List {
-                if items.isEmpty {
-                    ContentUnavailableView("Noch keine weiteren Seiten", systemImage: "square.grid.2x2",
-                                           description: Text("Weitere Seiten der Web-App folgen."))
-                }
-                ForEach(items) { item in
-                    NavigationLink { item.destination } label: { Label(item.title, systemImage: item.icon) }
-                }
+            List(items) { item in
+                NavigationLink { item.destination } label: { Label(item.title, systemImage: item.icon) }
             }
             .themedList()
             .navigationTitle("Mehr")
+            .task {
+                guard let client = app.apiClient,
+                      let profile = try? await client.get("account", as: AccountProfile.self) else { return }
+                isAdmin = profile.isAdmin
+            }
         }
     }
 }

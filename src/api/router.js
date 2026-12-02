@@ -11,7 +11,7 @@ const hashToken=token=>crypto.createHash('sha256').update(token).digest('hex');
 const wrap=handler=>(req,res,next)=>handler(req,res).catch(next);
 const fail=(res,status,message)=>res.status(status).json({error:message});
 
-module.exports=function createApiRouter({db,verifyPassword,loadDashboard,loadAccountBalances}){
+module.exports=function createApiRouter({db,verifyPassword,loadDashboard,loadAccountBalances,updateChecker}){
   const router=express.Router();
   router.use(express.json({limit:'20kb'}));
   router.use(rateLimit({windowMs:60_000,limit:240,standardHeaders:true,legacyHeaders:false}));
@@ -91,7 +91,7 @@ module.exports=function createApiRouter({db,verifyPassword,loadDashboard,loadAcc
     res.status(204).end();
   }));
 
-  require('./read-routes')(router,{db,wrap,fail,loadDashboard,loadAccountBalances});
+  require('./read-routes')(router,{db,wrap,fail,loadDashboard,loadAccountBalances,updateChecker});
 
   router.use((req,res)=>fail(res,404,'Nicht gefunden.'));
   router.use((err,req,res,next)=>{

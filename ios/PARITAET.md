@@ -14,13 +14,14 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 | Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Offen: Filter nach Konto/Kategorie/Zeitraum/Bereich in der Oberfläche (Endpunkt kann es), Duplikat-Filter |
 | Konten, Kategorien | fertig (nur Ansicht) | unter „Mehr“; Konto-Detail mit Buchungen noch offen |
 | Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: nur Angaben, keine Datei-Vorschau/-Download. Währung bei diesen Listen fest EUR (Server liefert sie nicht mit) |
-| Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | offen | |
+| Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | teilweise | Nur Ansicht. Import: die Web-Seite zeigt nur ein Upload-Formular, hier die Liste vorhandener Importe (Tabelle `imports`). Benutzer und Updates nur für Administratoren (Server prüft Rolle, App blendet sie sonst aus). Updates: Status wird im API-Dienst ermittelt, nicht im Web-Prozess (siehe unten) |
 | Anlegen/Bearbeiten (außer Erfassen einer Buchung) | offen | |
 
 ## Swift-Dateien, die noch nie kompiliert wurden
 - `FinanceManager/Design/Theme.swift`
 - `FinanceManager/Views/RootTabs.swift`
 - `FinanceManager/Core/DashboardModels.swift`
+- `FinanceManager/Core/AdminModels.swift`, `Views/AdminViews.swift`
 - `FinanceManager/Core/FinanceListModels.swift`, `Views/FinanceListViews.swift`
 - `FinanceManager/Core/ListModels.swift`, `Views/AccountsView.swift`
 - `FinanceManager/Core/TransactionModels.swift`, `Views/TransactionsModel.swift`, `Views/TransactionsView.swift`
@@ -44,3 +45,9 @@ Bestehend: `login`, `logout`, `bootstrap`, `POST/DELETE transactions`. Neue Endp
   Tests: 401 ohne Token, Benutzer-ID wird durchgereicht, keine fremden Spalten (`user_id`) in der Antwort. Gegen echte PostgreSQL geprüft.
 - `GET /recurring`, `/invoices`, `/receipts`, `/tax` – wie die Web-Seiten, alle mit Benutzer-ID. Test: 401 ohne Token, Benutzer-ID in jeder Abfrage.
   Gegen echte PostgreSQL geprüft (Beispieldaten: eine Standardbuchung, eine Rechnung); Belege nur leer geprüft.
+- `GET /audit` (eigene Einträge, Administratoren alle, wie die Web-Seite), `/users` und `/updates` (nur ADMIN, sonst 403), `/account`,
+  `/master/customers|suppliers|projects` (Tabellenname aus fester Liste), `/imports`. Tests: 401 ohne Token, 403 für Nicht-Administratoren
+  ohne Datenbankzugriff, Rollen-Parameter bei `/audit`, kein `user_id` bei Stammdaten. Mit echter PostgreSQL geprüft (Benutzer vs. Administrator).
+  **Updates-Einschränkung:** Der Update-Status liegt in der Web-App im Arbeitsspeicher des Web-Prozesses. Die Schnittstelle läuft getrennt und
+  fragt GitHub selbst ab (höchstens alle 6 Stunden). „Installiert“ ist dort nur bekannt, wenn `APP_COMMIT` beim API-Dienst gesetzt ist;
+  ansonsten zeigt die App „unbekannt“. Hier nicht gegen GitHub getestet (Sandbox ohne Zugriff → Status „Prüfung fehlgeschlagen“).

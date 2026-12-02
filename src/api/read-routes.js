@@ -7,7 +7,9 @@ const PAGE_SIZE=25;
 const TX_COLUMNS=`t.id,t.type,to_char(t.tx_date,'YYYY-MM-DD') AS date,to_char(t.payment_date,'YYYY-MM-DD') AS payment_date,t.description,t.merchant,t.reference,t.notes,t.invoice_number,t.payment_method,t.net_amount::float8 AS net,t.tax_amount::float8 AS tax,t.gross_amount::float8 AS gross,t.status,t.scope,t.tax_relevant,t.account_id,a.name AS account,a.currency,t.category_id,c.name AS category`;
 const TX_FROM='FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id AND a.user_id=t.user_id LEFT JOIN categories c ON c.id=t.category_id AND c.user_id=t.user_id';
 
-module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccountBalances}){
+module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccountBalances,updateChecker}){
+  const admin=(req,res,next)=>req.role==='ADMIN'?next():fail(res,403,'Keine Berechtigung.');
+  const MASTER={customers:'customers',suppliers:'suppliers',projects:'projects'};
   // Gleiche Zahlenlogik wie die Web-Seite „Finanzübersicht“ (loadDashboard); Funktionen
   // und Links des Web-Modells fallen beim Serialisieren weg.
   router.get('/dashboard',wrap(async(req,res)=>{
@@ -92,5 +94,45 @@ module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccoun
       db.query('SELECT reserve_percent::float8 AS reserve_percent,default_tax_rate::float8 AS default_tax_rate FROM tax_settings WHERE user_id=$1',[req.userId])
     ]);
     res.set('Cache-Control','no-store').json({months:months.rows,settings:settings.rows[0]??null});
+  }));
+
+  // Protokoll wie /audit: eigene Einträge, Administratoren sehen alle (die letzten 300).
+  router.get('/audit',wrap(async(req,res)=>{
+    const {rows}=await db.query(`SELECT a.id,to_char(a.created_at,'YYYY-MM-DD"T"HH24:MI:SS') AS created,u.name AS user_name,a.action,a.entity_type,a.ip FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id WHERE a.user_id=$1 OR $2=true ORDER BY a.created_at DESC LIMIT 300`,[req.userId,req.role==='ADMIN']);
+    res.set('Cache-Control','no-store').json(rows);
+  }));
+
+  // Nur für Administratoren, wie /users in der Web-App. Kein Passwort-Hash in der Antwort.
+  router.get('/users',admin,wrap(async(req,res)=>{
+    const {rows}=await db.query(`SELECT id,name,username,email,role,active,to_char(created_at,'YYYY-MM-DD') AS created FROM users ORDER BY created_at`);
+    res.set('Cache-Control','no-store').json(rows);
+  }));
+
+  // Nur für Administratoren, wie /updates. Der Status wird hier im API-Dienst ermittelt (siehe PARITAET.md).
+  router.get('/updates',admin,wrap(async(req,res)=>{
+    const checker=updateChecker??require('../services/update-checker');
+    let status=checker.getStatus();
+    if(status.status==='idle'||!status.checkedAt||Date.now()-Date.parse(status.checkedAt)>6*3600_000)status=await checker.checkForUpdates();
+    res.set('Cache-Control','no-store').json(status);
+  }));
+
+  // Eigenes Profil wie /account (ohne Passwort-Daten).
+  router.get('/account',wrap(async(req,res)=>{
+    const {rows:[row]}=await db.query('SELECT id,username,email,name,role,theme,currency FROM users WHERE id=$1',[req.userId]);
+    row?res.set('Cache-Control','no-store').json(row):fail(res,404,'Nicht gefunden.');
+  }));
+
+  // Stammdaten wie /customers, /suppliers und /projects; der Tabellenname kommt nur aus einer festen Liste.
+  router.get('/master/:kind',wrap(async(req,res)=>{
+    const table=Object.hasOwn(MASTER,req.params.kind)?MASTER[req.params.kind]:null;
+    if(!table)return fail(res,404,'Nicht gefunden.');
+    const {rows}=await db.query(`SELECT * FROM ${table} WHERE user_id=$1 ORDER BY created_at DESC`,[req.userId]);
+    res.set('Cache-Control','no-store').json(rows.map(({user_id,created_at,updated_at,...rest})=>rest));
+  }));
+
+  // Importe des Benutzers (die Web-Seite zeigt nur das Upload-Formular).
+  router.get('/imports',wrap(async(req,res)=>{
+    const {rows}=await db.query(`SELECT id,filename,status,to_char(created_at,'YYYY-MM-DD') AS created FROM imports WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100`,[req.userId]);
+    res.set('Cache-Control','no-store').json(rows);
   }));
 };
