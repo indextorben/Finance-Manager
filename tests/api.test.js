@@ -266,3 +266,21 @@ test('Belege: Upload prüft Inhalt und Besitz, Download nur eigene Belege',async
   await request(other).get(`/api/v1/receipts/${ID}/file`).set(...h).expect(404);
   fs.rmSync(dir,{recursive:true,force:true});
 });
+
+test('CSV-Import: 401, Pflichtspalten, ungültige Zeilen, Duplikate',async()=>{
+  const bare=express().use('/api/v1',createApiRouter({db:{query:async()=>({rows:[],rowCount:0})},verifyPassword:async()=>false}));
+  await request(bare).post('/api/v1/import-csv').set('Content-Type','text/csv').send('a').expect(401);
+  const inserted=[];
+  const db={query:async(sql,params)=>{
+    if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1};
+    if(/SELECT 1 FROM transactions/.test(sql))return{rows:[],rowCount:params[3]==='Doppelt'?1:0};
+    if(/INSERT INTO transactions/.test(sql))inserted.push(params);
+    return{rows:[],rowCount:1};
+  }};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false}));
+  const post=body=>request(app).post('/api/v1/import-csv').set('Authorization','Bearer t').set('Content-Type','text/csv').send(body);
+  await post('date;type\n2026-01-01;income').expect(422);
+  const res=await post('date;type;description;gross_amount\n2026-01-02;income;Gehalt;1.000,50\n2026-01-03;expense;Doppelt;5\n2026-13-01;expense;Kaputt;5\n2026-01-04;expense;Minus;-5\n2026-01-05;transfer;Falsch;5').expect(200);
+  assert.deepEqual([res.body.imported,res.body.duplicates,res.body.errorCount],[1,1,3]);
+  assert.deepEqual(inserted[0],['u1','income','2026-01-02','Gehalt',1000.5,'private']);
+});

@@ -90,6 +90,24 @@ struct APIClient: Sendable {
         _ = try await send(path, method: "POST", body: body, contentType: "multipart/form-data; boundary=\(boundary)")
     }
 
+    /// Sendet eine CSV-Datei an den Import; liefert den Bericht des Servers.
+    func importCSV(_ text: String, filename: String) async throws -> ImportReport {
+        var request = URLRequest(url: baseURL.appending(path: "api/v1/import-csv"))
+        request.httpMethod = "POST"
+        request.httpBody = Data(text.utf8)
+        request.setValue("text/csv", forHTTPHeaderField: "Content-Type")
+        request.setValue(filename.filter { !$0.isNewline }, forHTTPHeaderField: "X-Filename")
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        let data: Data, response: URLResponse
+        do { (data, response) = try await Self.session.data(for: request) }
+        catch { throw APIError.unreachable(Self.explain(error, url: baseURL)) }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if (200..<300).contains(status) { return try decode(ImportReport.self, from: data) }
+        let message = (try? JSONDecoder().decode([String: String].self, from: data))?["error"]
+        if status == 401 { throw APIError.unauthorized(message ?? "Bitte neu anmelden.") }
+        throw APIError.rejected(message ?? "Import abgelehnt (\(status)).")
+    }
+
     /// Lädt rohe Daten (z. B. eine Beleg-Datei).
     func download(_ path: String) async throws -> Data {
         try await send(path)

@@ -75,3 +75,15 @@ struct ImportInfo: Decodable, Identifiable, Sendable {
     let status: String
     let created: String
 }
+
+struct ImportReport: Decodable, Sendable {
+    struct RowError: Decodable, Identifiable, Sendable {
+        let row: Int
+        let error: String
+        var id: Int { row }
+    }
+    let imported: Int
+    let duplicates: Int
+    let errors: [RowError]
+    let errorCount: Int
+}

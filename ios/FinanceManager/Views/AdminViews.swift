@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 private struct SimpleList<Item: Decodable & Sendable & Identifiable, Row: View>: View {
     @Environment(AppModel.self) private var app
@@ -96,11 +97,63 @@ struct MasterDataView: View {
 }
 
 struct ImportsView: View {
+    @Environment(AppModel.self) private var app
+    @State private var list = RemoteList<ImportInfo>(path: "imports")
+    @State private var choosing = false
+    @State private var report: ImportReport?
+    @State private var message: String?
+    @State private var isBusy = false
+
     var body: some View {
-        SimpleList(title: "Import", emptyTitle: "Noch keine Importe", icon: "square.and.arrow.down",
-                   list: RemoteList<ImportInfo>(path: "imports")) { item in
-            TwoLines(title: item.filename ?? "Import", detail: [Day.display(item.created), item.status].joined(separator: " · "))
+        List {
+            Section {
+                Text("CSV-Datei mit den Spalten date, type (income/expense), description und gross_amount; optional scope. Gleiche Buchungen werden übersprungen.")
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                Button { choosing = true } label: { Label("CSV-Datei wählen", systemImage: "square.and.arrow.down") }
+                    .disabled(isBusy)
+            }
+            if let message { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative) }
+            if let report {
+                Section("Ergebnis") {
+                    LabeledContent("Importiert", value: "\(report.imported)")
+                    LabeledContent("Duplikate übersprungen", value: "\(report.duplicates)")
+                    LabeledContent("Fehlerhafte Zeilen", value: "\(report.errorCount)")
+                    ForEach(report.errors) { Text("Zeile \($0.row): \($0.error)").font(.footnote).foregroundStyle(Theme.negative) }
+                }
+            }
+            Section("Frühere Importe") {
+                ForEach(list.items) { item in
+                    TwoLines(title: item.filename ?? "Import", detail: [Day.display(item.created), item.status].joined(separator: " · "))
+                        .accessibilityElement(children: .combine)
+                }
+            }
         }
+        .themedList()
+        .navigationTitle("Import")
+        .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+            guard case .success(let url) = result else { return }
+            Task { await run(url) }
+        }
+        .refreshable { await list.load(using: app.apiClient) }
+        .task { await list.load(using: app.apiClient) }
+    }
+
+    private func run(_ url: URL) async {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            message = "Die Datei konnte nicht als UTF-8-Text gelesen werden."
+            return
+        }
+        guard let client = app.apiClient else { return }
+        isBusy = true
+        message = nil
+        defer { isBusy = false }
+        do {
+            report = try await client.importCSV(text, filename: url.lastPathComponent)
+            await list.load(using: app.apiClient)
+            await app.refresh()
+        } catch { message = error.localizedDescription }
     }
 }
 

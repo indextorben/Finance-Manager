@@ -39,11 +39,11 @@ struct ReceiptsView: View {
         .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Belege", systemImage: "paperclip") } }
         .navigationTitle("Belege")
         .toolbar {
-            Menu("Beleg hinzufügen", systemImage: "plus") {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                PhotosPicker(selection: $photo, matching: .images) { Image(systemName: "camera") }
+                    .accessibilityLabel("Foto wählen")
                 Button("Datei wählen", systemImage: "folder") { importing = true }
             }
-            PhotosPicker(selection: $photo, matching: .images) { Image(systemName: "camera") }
-                .accessibilityLabel("Foto wählen")
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .jpeg, .png]) { result in
             guard case .success(let url) = result else { return }

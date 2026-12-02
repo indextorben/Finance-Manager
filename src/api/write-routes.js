@@ -1,6 +1,7 @@
 // Schreibende Endpunkte der iPhone-App. Regeln wie in der Web-App (src/app.js): gleiche
 // Prüfungen, Besitzprüfung über user_id, Audit-Einträge, Beträge über utils/amount.
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const express=require('express');
 const multer=require('multer');
 const {parseAmount,parseOptionalAmount}=require('../utils/amount');
 const {isUuid}=require('./validate');
@@ -234,5 +235,31 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
       await fs.promises.unlink(target).catch(()=>{});
       throw error;
     }
+  }));
+
+  // --- CSV-Import (wie POST /import-csv: Spalten date,type,description,gross_amount, optional scope; Duplikate werden übersprungen) ---
+  router.post('/import-csv',express.text({type:'text/csv',limit:'2mb'}),wrap(async(req,res)=>{
+    if(typeof req.body!=='string'||!req.body.trim())return fail(res,422,'Keine Datei.');
+    const lines=req.body.split(/\r?\n/).filter(Boolean);
+    const headLine=lines.shift()??'',delimiter=headLine.includes(';')?';':',';   // Semikolon erlaubt Kommas als Dezimaltrenner
+    const head=headLine.split(delimiter).map(x=>x.trim().toLowerCase());
+    if(!['date','type','description','gross_amount'].every(x=>head.includes(x)))return fail(res,422,'Erforderliche Spalten: date,type,description,gross_amount');
+    if(lines.length>5000)return fail(res,422,'Höchstens 5000 Zeilen pro Import.');
+    let imported=0,duplicates=0;const errors=[];
+    for(const [i,line] of lines.entries()){
+      const values=line.split(delimiter),o=Object.fromEntries(head.map((h,j)=>[h,values[j]?.trim()]));
+      const gross=parseAmount(o.gross_amount,{allowNegative:false});
+      if(!validDate(o.date)||!['income','expense'].includes(o.type)||!o.description||o.description.length>500){errors.push({row:i+2,error:'Ungültige Zeile'});continue}
+      if(!(gross>0&&gross<1e12)){errors.push({row:i+2,error:'Betrag nicht lesbar: '+(o.gross_amount||'leer')});continue}
+      const dup=await db.query('SELECT 1 FROM transactions WHERE user_id=$1 AND tx_date=$2 AND gross_amount=$3 AND description=$4 AND NOT archived LIMIT 1',[req.userId,o.date,gross,o.description]);
+      if(dup.rowCount){duplicates++;continue}
+      await db.query('INSERT INTO transactions(user_id,type,tx_date,description,net_amount,tax_amount,gross_amount,scope) VALUES($1,$2,$3,$4,$5,0,$5,$6)',[req.userId,o.type,o.date,o.description,gross,o.scope==='business'?'business':'private']);
+      imported++;
+    }
+    const report={imported,duplicates,errors:errors.slice(0,50),errorCount:errors.length};
+    const name=String(req.get('x-filename')??'import.csv').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,200)||'import.csv';
+    await db.query('INSERT INTO imports(user_id,filename,status,report) VALUES($1,$2,$3,$4)',[req.userId,name,errors.length?'with_errors':'done',JSON.stringify(report)]);
+    await audit(req,req.userId,'import.csv','import',null,{imported,duplicates,errors:errors.length,source:'ios'});
+    res.json(report);
   }));
 };
