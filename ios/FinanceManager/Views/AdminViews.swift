@@ -55,15 +55,43 @@ struct UsersView: View {
 }
 
 struct MasterDataView: View {
+    @Environment(AppModel.self) private var app
     let kind: String
     let title: String
     let icon: String
+    @State private var list = RemoteList<MasterItem>(path: "")
+    @State private var adding = false
+
     var body: some View {
-        SimpleList(title: title, emptyTitle: "Keine Einträge", icon: icon,
-                   list: RemoteList<MasterItem>(path: "master/\(kind)")) { item in
-            TwoLines(title: item.name, detail: item.detail)
-                .opacity(item.archived == true ? 0.6 : 1)
+        List {
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            ForEach(list.items) { item in
+                TwoLines(title: item.name, detail: item.detail)
+                    .opacity(item.archived == true ? 0.6 : 1)
+                    .accessibilityElement(children: .combine)
+                    .swipeActions {
+                        if item.archived != true {
+                            Button(kind == "projects" ? "Archivieren" : "Löschen", role: .destructive) {
+                                Task {
+                                    try? await app.apiClient?.write("master/\(kind)/\(item.id)", method: "DELETE")
+                                    await reload()
+                                }
+                            }
+                        }
+                    }
+            }
         }
+        .themedList()
+        .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Einträge", systemImage: icon) } }
+        .navigationTitle(title)
+        .toolbar { Button("Neu", systemImage: "plus") { adding = true } }
+        .sheet(isPresented: $adding) { MasterFormView(kind: kind, title: title) { await reload() } }
+        .refreshable { await reload() }
+        .task { await reload() }
+    }
+
+    private func reload() async {
+        await list.load(using: app.apiClient, path: "master/\(kind)")
     }
 }
 

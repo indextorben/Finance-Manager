@@ -133,4 +133,50 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit}){
     await audit(req,req.userId,'recurring.delete','recurring_transaction',req.params.id,{source:'ios'});
     res.status(204).end();
   }));
+
+  // --- Rechnungen (wie POST /invoices) ---
+  router.post('/invoices',wrap(async(req,res)=>{
+    const b=req.body??{},net=parseAmount(b.net,{allowNegative:false}),tax=parseOptionalAmount(b.tax,0,{allowNegative:false});
+    const number=String(b.invoiceNumber??'').trim();
+    if(!number||number.length>100)return fail(res,422,'Bitte eine Rechnungsnummer angeben.');
+    if(!validDate(b.invoiceDate))return fail(res,422,'Bitte ein Rechnungsdatum angeben.');
+    if(b.dueDate&&!validDate(b.dueDate))return fail(res,422,'Ungültiges Fälligkeitsdatum.');
+    if(!(net>=0&&net<1e12)||!Number.isFinite(tax))return fail(res,422,'Bitte gültige Beträge angeben.');
+    const status=['draft','open','paid','overdue','cancelled'].includes(b.status)?b.status:'draft';
+    const customerId=optUuid(b.customerId);
+    if(customerId!==null&&!isUuid(customerId))return fail(res,422,'Ungültige Auswahl.');
+    if(!(await owns('customers',customerId,req.userId)))return fail(res,422,'Unbekannter Kunde.');
+    const gross=Math.round((net+tax)*100)/100;
+    const r=await db.query('INSERT INTO invoices(user_id,invoice_number,customer_id,invoice_date,due_date,status,net_amount,tax_amount,gross_amount,notes) VALUES($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10) RETURNING id',[req.userId,number,customerId,b.invoiceDate,b.dueDate||null,status,net,tax,gross,b.notes?String(b.notes).slice(0,2000):null]);
+    await audit(req,req.userId,'invoice.create','invoice',r.rows[0].id,{source:'ios'});
+    res.status(201).json({id:r.rows[0].id});
+  }));
+
+  // --- Stammdaten (wie POST /customers|/suppliers|/projects und deren archive) ---
+  const MASTER={
+    customers:{table:'customers',fields:['name','company','email','phone','address','tax_info','notes'],remove:'delete'},
+    suppliers:{table:'suppliers',fields:['name','company','email','phone','address','tax_info','notes'],remove:'delete'},
+    projects:{table:'projects',fields:['name','description'],remove:'archive'}
+  };
+  router.post('/master/:kind',wrap(async(req,res)=>{
+    const def=Object.hasOwn(MASTER,req.params.kind)?MASTER[req.params.kind]:null;
+    if(!def)return fail(res,404,'Nicht gefunden.');
+    const b=req.body??{};
+    const name=String(b.name??'').trim();
+    if(!name||name.length>160)return fail(res,422,'Bitte einen Namen angeben.');
+    const values=def.fields.map(f=>f==='name'?name:(b[f]==null||String(b[f]).trim()===''?null:String(b[f]).slice(0,2000)));
+    const params=values.map((_,i)=>'$'+(i+2));
+    const r=await db.query(`INSERT INTO ${def.table}(user_id,${def.fields.join(',')}) VALUES($1,${params.join(',')}) RETURNING id`,[req.userId,...values]);
+    await audit(req,req.userId,req.params.kind+'.create',def.table,r.rows[0].id,{source:'ios'});
+    res.status(201).json({id:r.rows[0].id});
+  }));
+  router.delete('/master/:kind/:id',wrap(async(req,res)=>{
+    const def=Object.hasOwn(MASTER,req.params.kind)?MASTER[req.params.kind]:null;
+    if(!def||!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');
+    const sql=def.remove==='archive'?`UPDATE ${def.table} SET archived=true WHERE id=$1 AND user_id=$2 RETURNING id`:`DELETE FROM ${def.table} WHERE id=$1 AND user_id=$2 RETURNING id`;
+    const r=await db.query(sql,[req.params.id,req.userId]);
+    if(!r.rowCount)return fail(res,404,'Nicht gefunden.');
+    await audit(req,req.userId,req.params.kind+'.archive',def.table,req.params.id,{source:'ios'});
+    res.status(204).end();
+  }));
 };

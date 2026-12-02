@@ -41,6 +41,33 @@ struct RecurringPayload: Encodable, Sendable {
     var priceTemplate: Bool
 }
 
+struct MasterPayload: Encodable, Sendable {
+    var name: String
+    var company: String
+    var email: String
+    var phone: String
+    var address: String
+    var taxInfo: String
+    var notes: String
+    var description: String
+    // Der Server erwartet snake_case-Namen der Tabellenspalten.
+    enum CodingKeys: String, CodingKey {
+        case name, company, email, phone, address, notes, description
+        case taxInfo = "tax_info"
+    }
+}
+
+struct InvoicePayload: Encodable, Sendable {
+    var invoiceNumber: String
+    var invoiceDate: String
+    var dueDate: String?
+    var net: String
+    var tax: String
+    var status: String
+    var customerId: String?
+    var notes: String?
+}
+
 /// Auswahllisten, identisch zur Web-App (accounts.ejs, app.js `categoryIcons`).
 enum Choices {
     static let accountTypes: [(key: String, title: String)] = [

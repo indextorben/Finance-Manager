@@ -169,3 +169,31 @@ test('Schreib-Endpunkte: 401 ohne Token, 422 bei ungültiger Eingabe, 404 bei fr
     await request(app)[m](`/api/v1/${p}`).set(...h).send(body).expect(404);
   }
 });
+
+test('Rechnungen und Stammdaten schreiben: 401, 422, 404 und feste Tabellenliste',async()=>{
+  const ID='3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b';
+  const none={query:async()=>({rows:[],rowCount:0})};
+  const bare=express().use('/api/v1',createApiRouter({db:none,verifyPassword:async()=>false}));
+  await request(bare).post('/api/v1/invoices').send({}).expect(401);
+  await request(bare).post('/api/v1/master/customers').send({}).expect(401);
+  await request(bare).delete(`/api/v1/master/customers/${ID}`).expect(401);
+
+  const seen=[];
+  const db={query:async(sql,params)=>{
+    if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1};
+    seen.push({sql,params});return/INSERT/.test(sql)?{rows:[{id:'n1'}],rowCount:1}:{rows:[],rowCount:0};
+  }};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false}));
+  const h=['Authorization','Bearer t'];
+  const inv={invoiceNumber:'R-9',invoiceDate:'2026-12-01',net:'100',tax:'19'};
+  await request(app).post('/api/v1/invoices').set(...h).send({...inv,invoiceNumber:' '}).expect(422);
+  await request(app).post('/api/v1/invoices').set(...h).send({...inv,invoiceDate:'2026-13-01'}).expect(422);
+  await request(app).post('/api/v1/invoices').set(...h).send({...inv,customerId:ID}).expect(422); // Kunde gehört nicht dem Benutzer
+  await request(app).post('/api/v1/invoices').set(...h).send(inv).expect(201);
+  assert.equal(seen.find(c=>/INSERT INTO invoices/.test(c.sql)).params[8],119);
+  await request(app).post('/api/v1/master/users').set(...h).send({name:'x'}).expect(404);
+  await request(app).post('/api/v1/master/customers').set(...h).send({name:' '}).expect(422);
+  await request(app).post('/api/v1/master/projects').set(...h).send({name:'P',description:'d'}).expect(201);
+  await request(app).delete(`/api/v1/master/customers/${ID}`).set(...h).expect(404);
+  assert.deepEqual(seen.filter(c=>/DELETE FROM customers/.test(c.sql)).at(-1).params,[ID,'u1']);
+});

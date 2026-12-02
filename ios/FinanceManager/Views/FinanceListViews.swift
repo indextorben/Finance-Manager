@@ -88,15 +88,29 @@ struct RecurringView: View {
 }
 
 struct InvoicesView: View {
+    @Environment(AppModel.self) private var app
+    @State private var list = RemoteList<InvoiceInfo>(path: "invoices")
+    @State private var adding = false
+
     var body: some View {
-        ListPage(title: "Rechnungen", emptyTitle: "Keine Rechnungen", icon: "doc.text",
-                 list: RemoteList<InvoiceInfo>(path: "invoices")) { item in
-            TitleDetailAmount(
-                title: item.customer.map { "\(item.invoiceNumber) · \($0)" } ?? item.invoiceNumber,
-                detail: [item.statusTitle, item.dueDate.map { "fällig " + Day.display($0) }].compactMap { $0 }.joined(separator: " · "),
-                amount: Money.format(item.gross, code: "EUR"),
-                tone: item.status == "overdue" ? .negative : .plain)
+        List {
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            ForEach(list.items) { item in
+                TitleDetailAmount(
+                    title: item.customer.map { "\(item.invoiceNumber) · \($0)" } ?? item.invoiceNumber,
+                    detail: [item.statusTitle, item.dueDate.map { "fällig " + Day.display($0) }].compactMap { $0 }.joined(separator: " · "),
+                    amount: Money.format(item.gross, code: "EUR"),
+                    tone: item.status == "overdue" ? .negative : .plain)
+                .accessibilityElement(children: .combine)
+            }
         }
+        .themedList()
+        .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Rechnungen", systemImage: "doc.text") } }
+        .navigationTitle("Rechnungen")
+        .toolbar { Button("Neue Rechnung", systemImage: "plus") { adding = true } }
+        .sheet(isPresented: $adding) { InvoiceFormView { await list.load(using: app.apiClient) } }
+        .refreshable { await list.load(using: app.apiClient) }
+        .task { await list.load(using: app.apiClient) }
     }
 }
 

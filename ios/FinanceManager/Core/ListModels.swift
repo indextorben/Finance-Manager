@@ -14,12 +14,13 @@ final class RemoteList<Item: Decodable & Sendable> {
 
     init(path: String) { self.path = path }
 
-    func load(using client: APIClient?) async {
+    func load(using client: APIClient?, path override: String? = nil) async {
         guard let client else { return }
+        let target = override ?? self.path
         isLoading = true
         defer { isLoading = false }
         do {
-            items = try await client.get(path, as: [Item].self)
+            items = try await client.get(target, as: [Item].self)
             error = nil
             hasLoaded = true
         } catch {

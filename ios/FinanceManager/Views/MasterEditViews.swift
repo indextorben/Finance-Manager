@@ -143,3 +143,91 @@ struct RecurringFormView: View {
         await onSaved()
     }
 }
+
+/// Neuer Kunde, Lieferant oder neues Projekt (Felder wie in der Web-App).
+struct MasterFormView: View {
+    @Environment(AppModel.self) private var app
+    let kind: String
+    let title: String
+    let onSaved: () async -> Void
+    @State private var name = ""
+    @State private var company = ""
+    @State private var email = ""
+    @State private var phone = ""
+    @State private var address = ""
+    @State private var taxInfo = ""
+    @State private var note = ""
+
+    private var isProject: Bool { kind == "projects" }
+
+    var body: some View {
+        FormScaffold(title: "Neu: \(title)", canSave: !name.trimmingCharacters(in: .whitespaces).isEmpty, save: save) {
+            Section {
+                TextField("Name", text: $name)
+                if isProject {
+                    TextField("Beschreibung", text: $note, axis: .vertical)
+                } else {
+                    TextField("Firma", text: $company)
+                    TextField("E-Mail", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                    TextField("Telefon", text: $phone).keyboardType(.phonePad)
+                    TextField("Adresse", text: $address, axis: .vertical)
+                    TextField("Steuerangaben", text: $taxInfo)
+                    TextField("Notizen", text: $note, axis: .vertical)
+                }
+            }
+        }
+    }
+
+    private func save() async throws {
+        guard let client = app.apiClient else { throw APIError.unreachable("Nicht angemeldet.") }
+        let body = MasterPayload(name: name, company: company, email: email, phone: phone, address: address,
+                                 taxInfo: taxInfo, notes: isProject ? "" : note, description: isProject ? note : "")
+        try await client.write("master/\(kind)", method: "POST", body: body)
+        await onSaved()
+    }
+}
+
+struct InvoiceFormView: View {
+    @Environment(AppModel.self) private var app
+    let onSaved: () async -> Void
+    @State private var number = ""
+    @State private var invoiceDate = Date.now
+    @State private var hasDue = false
+    @State private var dueDate = Date.now.addingTimeInterval(14 * 86400)
+    @State private var net = ""
+    @State private var tax = ""
+    @State private var status = "draft"
+    @State private var customerId: String?
+    @State private var note = ""
+    @State private var customers: [MasterItem] = []
+
+    var body: some View {
+        FormScaffold(title: "Neue Rechnung", canSave: !number.trimmingCharacters(in: .whitespaces).isEmpty && !net.isEmpty, save: save) {
+            Section {
+                TextField("Rechnungsnummer", text: $number)
+                Picker("Kunde", selection: $customerId) {
+                    Text("Kein Kunde").tag(String?.none)
+                    ForEach(customers) { Text($0.name).tag(String?.some($0.id)) }
+                }
+                DatePicker("Rechnungsdatum", selection: $invoiceDate, displayedComponents: .date)
+                Toggle("Fälligkeitsdatum", isOn: $hasDue)
+                if hasDue { DatePicker("Fällig am", selection: $dueDate, displayedComponents: .date) }
+                KeyPicker(title: "Status", choices: Choices.statuses, selection: $status)
+            }
+            Section("Betrag") {
+                TextField("Netto", text: $net).keyboardType(.decimalPad)
+                TextField("Steuer", text: $tax).keyboardType(.decimalPad)
+            }
+            Section { TextField("Notizen", text: $note, axis: .vertical) }
+        }
+        .task { customers = (try? await app.apiClient?.get("master/customers", as: [MasterItem].self)) ?? [] }
+    }
+
+    private func save() async throws {
+        guard let client = app.apiClient else { throw APIError.unreachable("Nicht angemeldet.") }
+        try await client.write("invoices", method: "POST", body: InvoicePayload(
+            invoiceNumber: number, invoiceDate: Day.wireFormat(invoiceDate), dueDate: hasDue ? Day.wireFormat(dueDate) : nil,
+            net: net, tax: tax, status: status, customerId: customerId, notes: note.isEmpty ? nil : note))
+        await onSaved()
+    }
+}

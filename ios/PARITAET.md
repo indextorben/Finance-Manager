@@ -15,7 +15,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 | Konten, Kategorien | fertig (nur Ansicht) | unter „Mehr“; Konto-Detail mit Buchungen noch offen |
 | Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: nur Angaben, keine Datei-Vorschau/-Download. Währung bei diesen Listen fest EUR (Server liefert sie nicht mit) |
 | Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | teilweise | Nur Ansicht. Import: die Web-Seite zeigt nur ein Upload-Formular, hier die Liste vorhandener Importe (Tabelle `imports`). Benutzer und Updates nur für Administratoren (Server prüft Rolle, App blendet sie sonst aus). Updates: Status wird im API-Dienst ermittelt, nicht im Web-Prozess (siehe unten) |
-| Anlegen/Bearbeiten | teilweise | Fertig (ungeprüft): Buchung bearbeiten/archivieren, Konto anlegen/archivieren, Kategorie anlegen/bearbeiten/(de)aktivieren, Wiederkehrende anlegen/bearbeiten/pausieren/löschen. Offen: Rechnungen, Belege-Upload, Import, Stammdaten, Konto-Profil/Passwort |
+| Anlegen/Bearbeiten | teilweise | Fertig (ungeprüft): Buchung bearbeiten/archivieren, Konto anlegen/archivieren, Kategorie anlegen/bearbeiten/(de)aktivieren, Wiederkehrende anlegen/bearbeiten/pausieren/löschen. Offen: Belege-Upload, Import, Konto-Profil/Passwort. Rechnung anlegen und Stammdaten anlegen/löschen sind fertig (ungeprüft); Rechnungen bearbeiten gibt es auch in der Web-App nicht |
 
 ## Swift-Dateien, die noch nie kompiliert wurden
 - `FinanceManager/Design/Theme.swift`
@@ -61,3 +61,5 @@ Gleiche Regeln wie die Web-App (Validierung, Brutto = Netto + Steuer, Besitzprü
 Tests: 401 ohne Token, 422 bei ungültiger Eingabe, 404 bei fremdem Datensatz (Mock). Mit echter PostgreSQL geprüft:
 Änderung, Duplikat-409, fremder Benutzer bekommt 404, Audit-Zeilen vorhanden.
 Noch ohne Endpunkt: Rechnungen, Belege (Upload), Import, Stammdaten, Konto/Passwort, Benutzerverwaltung, Updates auslösen.
+- `POST /invoices`, `POST /master/:kind`, `DELETE /master/:kind/:id` (Kunden/Lieferanten werden gelöscht, Projekte archiviert, wie in der Web-App).
+  Tests (401, 422, fremder Kunde → 422, fremder Datensatz → 404) und echte PostgreSQL geprüft.
