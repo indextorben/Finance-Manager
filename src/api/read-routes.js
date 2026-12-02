@@ -1,6 +1,11 @@
 // Lesende Endpunkte der iPhone-App. Jede Abfrage ist wie die entsprechende Web-Seite
 // auf den angemeldeten Benutzer (req.userId) beschränkt und parametrisiert.
-const {PERIODS}=require('../services/dashboard-finance');
+const {PERIODS,validDate}=require('../services/dashboard-finance');
+const {isUuid}=require('./validate');
+
+const PAGE_SIZE=25;
+const TX_COLUMNS=`t.id,t.type,to_char(t.tx_date,'YYYY-MM-DD') AS date,to_char(t.payment_date,'YYYY-MM-DD') AS payment_date,t.description,t.merchant,t.reference,t.notes,t.invoice_number,t.payment_method,t.net_amount::float8 AS net,t.tax_amount::float8 AS tax,t.gross_amount::float8 AS gross,t.status,t.scope,t.tax_relevant,t.account_id,a.name AS account,a.currency,t.category_id,c.name AS category`;
+const TX_FROM='FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id AND a.user_id=t.user_id LEFT JOIN categories c ON c.id=t.category_id AND c.user_id=t.user_id';
 
 module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard}){
   // Gleiche Zahlenlogik wie die Web-Seite „Finanzübersicht“ (loadDashboard); Funktionen
@@ -15,5 +20,38 @@ module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard}){
       if(error.status===422)return fail(res,422,error.message);
       throw error;
     }
+  }));
+
+  // Buchungsliste wie /income, /expenses und /transactions der Web-App (gleiche Filter, 25 pro Seite).
+  router.get('/transactions',wrap(async(req,res)=>{
+    const q=req.query,params=[req.userId],where=['t.user_id=$1','NOT t.archived'];
+    const add=(sql,value)=>{params.push(value);where.push(sql.replaceAll('?',`$${params.length}`))};
+    if(['income','expense'].includes(q.type))add('t.type=?',q.type);
+    if(['private','business'].includes(q.scope))add('t.scope=?',q.scope);
+    if(['paid','open','overdue','draft','cancelled'].includes(q.status))add('t.status=?',q.status);
+    if(isUuid(q.account))add('t.account_id=?',q.account);
+    if(q.category==='none')where.push('t.category_id IS NULL');else if(isUuid(q.category))add('t.category_id=?',q.category);
+    const day="(CASE WHEN t.status='paid' THEN COALESCE(t.payment_date,t.tx_date) ELSE t.tx_date END)";
+    if(validDate(q.start))add(`${day}>=?::date`,q.start);
+    if(validDate(q.end))add(`${day}<=?::date`,q.end);
+    if(typeof q.q==='string'&&q.q.trim()){
+      const like='%'+q.q.trim().slice(0,100).replace(/[\\%_]/g,m=>'\\'+m)+'%';
+      params.push(like);const n=params.length;
+      where.push(`(t.description ILIKE $${n} OR COALESCE(t.merchant,'') ILIKE $${n} OR COALESCE(t.reference,'') ILIKE $${n})`);
+    }
+    const filter=where.join(' AND ');
+    const total=(await db.query(`SELECT count(*)::int AS n FROM transactions t WHERE ${filter}`,params)).rows[0].n;
+    const pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+    const page=Math.min(pages,Math.max(1,parseInt(q.page,10)||1));
+    const dir=q.sort==='asc'?'ASC':'DESC';
+    const rows=(await db.query(`SELECT ${TX_COLUMNS} ${TX_FROM} WHERE ${filter} ORDER BY t.tx_date ${dir},t.created_at ${dir},t.id LIMIT ${PAGE_SIZE} OFFSET ${(page-1)*PAGE_SIZE}`,params)).rows;
+    res.set('Cache-Control','no-store').json({rows,total,page,pages});
+  }));
+
+  router.get('/transactions/:id',wrap(async(req,res)=>{
+    if(!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');
+    const {rows:[row]}=await db.query(`SELECT ${TX_COLUMNS} ${TX_FROM} WHERE t.id=$1 AND t.user_id=$2 AND NOT t.archived`,[req.params.id,req.userId]);
+    if(!row)return fail(res,404,'Nicht gefunden.');
+    res.set('Cache-Control','no-store').json(row);
   }));
 };

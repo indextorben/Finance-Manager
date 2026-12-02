@@ -55,6 +55,12 @@ struct APIClient: Sendable {
         try decode(DashboardData.self, from: await send("dashboard?period=\(period)"))
     }
 
+    func transactions(filter: TransactionFilter, page: Int) async throws -> TransactionPage {
+        var components = URLComponents()
+        components.queryItems = filter.query + [.init(name: "page", value: String(page))]
+        return try decode(TransactionPage.self, from: await send("transactions?" + (components.percentEncodedQuery ?? "")))
+    }
+
     func create(_ payload: PendingEntry.Payload) async throws {
         _ = try await send("transactions", method: "POST", body: JSONEncoder().encode(payload))
     }

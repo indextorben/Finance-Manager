@@ -11,7 +11,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 | Design/Style-Guide | teilweise | `Design/Theme.swift`; Erfassen, Verlauf, Anmeldung umgestellt |
 | Navigation (Reiter + Mehr) | teilweise | `RootTabs.swift`; „Mehr“ noch leer |
 | Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Offen: eigener Zeitraum, Kontoauswahl/Währung, Widget-Layout |
-| Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | offen | |
+| Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Offen: Filter nach Konto/Kategorie/Zeitraum/Bereich in der Oberfläche (Endpunkt kann es), Duplikat-Filter |
 | Konten, Kategorien | offen | |
 | Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | offen | |
 | Import, Protokoll, Benutzer, Updates, Konto, Stammdaten | offen | |
@@ -21,6 +21,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 - `FinanceManager/Design/Theme.swift`
 - `FinanceManager/Views/RootTabs.swift`
 - `FinanceManager/Core/DashboardModels.swift`
+- `FinanceManager/Core/TransactionModels.swift`, `Views/TransactionsModel.swift`, `Views/TransactionsView.swift`
 - `FinanceManager/Views/DashboardModel.swift`, `DashboardView.swift`, `DashboardParts.swift` (Swift Charts)
 - geändert, ebenfalls ungeprüft: `Core/APIClient.swift`, `Core/AppModel.swift` (nur `apiClient`), `App.swift`, `Views/EntryView.swift`, `Views/HistoryView.swift`, `Views/LoginView.swift`
 
@@ -33,3 +34,7 @@ Bestehend: `login`, `logout`, `bootstrap`, `POST/DELETE transactions`. Neue Endp
   (`src/api/read-routes.js`). Test: `tests/api.test.js` (401 ohne Token, Filter-Weitergabe, 422).
   Gegen eine echte PostgreSQL-Instanz (Migrationen, Benutzer, Token per Login, drei Buchungen) geprüft: 200 mit Token,
   401 ohne, 422 bei fremdem Konto. Die Swift-Modelle wurden nur gegen diese JSON-Antwort von Hand abgeglichen.
+- `GET /transactions?type&status&scope&account&category&start&end&q&page&sort` und `GET /transactions/:id` – gleiche Filter und
+  Datumslogik wie `renderTransactionList` in der Web-App, 25 pro Seite, Suchtext wird für ILIKE maskiert. Tests in `tests/api.test.js`
+  (401, Benutzer-ID im ersten Parameter, ungültige Filter ignoriert). Gegen echte PostgreSQL geprüft: Liste, Suche, Detail;
+  ein zweiter Benutzer sieht weder Liste noch Detail des ersten (leer bzw. 404).

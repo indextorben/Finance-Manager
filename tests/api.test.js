@@ -41,3 +41,27 @@ test('Dashboard: ohne Token 401, mit Token Weitergabe der Filter und Benutzerdat
   const bad=await request(app).get('/api/v1/dashboard?account=x').set('Authorization','Bearer t').expect(422);
   assert.match(bad.body.error,/Konto/);
 });
+
+test('Buchungen: ohne Token 401, Liste und Detail nur mit eigener Benutzer-ID abgefragt',async()=>{
+  const none={query:async()=>({rows:[],rowCount:0})};
+  const bare=express().use('/api/v1',createApiRouter({db:none,verifyPassword:async()=>false}));
+  await request(bare).get('/api/v1/transactions').expect(401);
+  await request(bare).get('/api/v1/transactions/3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b').expect(401);
+
+  const calls=[];
+  const db={query:async(sql,params)=>{
+    if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1};
+    calls.push({sql,params});
+    return/count\(\*\)/.test(sql)?{rows:[{n:30}],rowCount:1}:{rows:[],rowCount:0};
+  }};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false}));
+  const auth=['Authorization','Bearer t'];
+  const list=await request(app).get("/api/v1/transactions?type=income&q=50%25'&page=9&status=nonsense&account=kein-uuid").set(...auth).expect(200);
+  assert.deepEqual([list.body.total,list.body.pages,list.body.page],[30,2,2]);
+  assert.equal(calls[0].params[0],'u1');
+  assert.deepEqual(calls[0].params.slice(1),['income','%50\\%\'%']);
+  assert.ok(!calls[0].sql.includes("50%"));
+  await request(app).get('/api/v1/transactions/kaputt').set(...auth).expect(404);
+  await request(app).get('/api/v1/transactions/3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b').set(...auth).expect(404);
+  assert.deepEqual(calls.at(-1).params,['3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b','u1']);
+});

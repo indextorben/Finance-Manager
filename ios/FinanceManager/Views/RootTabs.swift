@@ -8,6 +8,8 @@ struct RootTabs: View {
         TabView {
             DashboardView()
                 .tabItem { Label("Übersicht", systemImage: "chart.pie.fill") }
+            TransactionsView()
+                .tabItem { Label("Buchungen", systemImage: "arrow.left.arrow.right") }
             EntryView()
                 .tabItem { Label("Erfassen", systemImage: "plus.circle.fill") }
             HistoryView()
