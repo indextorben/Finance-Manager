@@ -3,10 +3,12 @@ name: iOS-Build und Bildschirmprüfung
 on:
   push:
     branches: [feature/ios-parity]
-    paths: ['ios/**', 'src/api/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', '!ios/ci-ergebnisse/**', '!ios/ergebnis/**', '!ios/*.md', 'src/api/**', '.github/workflows/ios.yml']
 
+# Schreibrecht nur, damit der letzte Schritt die kleinen Ergebnisdateien (Logs, verkleinerte Bildschirmfotos)
+# auf denselben Zweig zurückschreibt; Artefakt-Downloads sind aus der Cloud-Sitzung nicht erreichbar.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -72,6 +74,17 @@ jobs:
           mkdir -p ios/ci-ergebnisse
           cp build.log tour.log api.log ios/ci-ergebnisse/ 2>/dev/null || true
           cp -R "$RUNNER_TEMP/shots" ios/ci-ergebnisse/ 2>/dev/null || true
+          for f in ios/ci-ergebnisse/shots/*.png; do [ -e "$f" ] && sips --resampleWidth 390 "$f" >/dev/null; done
+
+      - name: Ergebnisse auf den Zweig zurückschreiben
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ios/ci-ergebnisse
+          git diff --cached --quiet && exit 0
+          git commit -qm "iOS-CI: Ergebnisse des Laufs ${{ github.run_id }} [skip ci]"
+          for i in 1 2 3; do git pull -q --rebase origin feature/ios-parity && git push -q origin HEAD:feature/ios-parity && break; sleep 5; done
 
       - uses: actions/upload-artifact@v4
         if: always()

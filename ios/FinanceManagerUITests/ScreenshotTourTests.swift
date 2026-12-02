@@ -31,9 +31,14 @@ final class ScreenshotTourTests: XCTestCase {
             app.textFields["login.user"].typeText(user)
             app.secureTextFields["login.password"].tap()
             app.secureTextFields["login.password"].typeText(password)
+            app.secureTextFields["login.password"].typeText("\n")
+            shot(app, "login-ausgefuellt", style)
             app.buttons["login.submit"].tap()
         }
-        XCTAssertTrue(app.tabBars.buttons["Übersicht"].waitForExistence(timeout: 30), "Anmeldung fehlgeschlagen")
+        let angemeldet = app.tabBars.buttons["Übersicht"].waitForExistence(timeout: 25)
+        if !angemeldet { shot(app, "login-fehlgeschlagen", style) }
+        XCTAssertTrue(angemeldet, "Anmeldung fehlgeschlagen")
+        guard angemeldet else { return }
         settle()
         shot(app, "dashboard", style)
         app.swipeUp(); settle(); shot(app, "dashboard-unten", style)
