@@ -30,15 +30,36 @@ struct DashboardView: View {
             .navigationTitle("Übersicht")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Picker("Zeitraum", selection: $model.period) {
-                        ForEach(DashboardModel.periodKeys, id: \.self) { key in
-                            Text(model.data?.periods[key] ?? key).tag(key)
+                    Menu("Filter", systemImage: "line.3.horizontal.decrease.circle") {
+                        Picker("Zeitraum", selection: $model.filter.period) {
+                            ForEach(DashboardModel.periodKeys, id: \.self) { key in
+                                Text(model.data?.periods[key] ?? (key == "custom" ? "Benutzerdefiniert" : key)).tag(key)
+                            }
+                        }
+                        Picker("Konto", selection: $model.filter.account) {
+                            Text("Alle Konten").tag(String?.none)
+                            ForEach(model.data?.accounts ?? []) { Text($0.name).tag(String?.some($0.id)) }
+                        }
+                        if (model.data?.currencies.count ?? 0) > 1 {
+                            Picker("Währung", selection: $model.filter.currency) {
+                                ForEach(model.data?.currencies ?? [], id: \.self) { Text($0).tag(String?.some($0)) }
+                            }
                         }
                     }
-                    .pickerStyle(.menu)
                 }
             }
-            .onChange(of: model.period) { Task { await model.load(using: app.apiClient) } }
+            .safeAreaInset(edge: .top) {
+                if model.filter.period == "custom" {
+                    HStack {
+                        DatePicker("Von", selection: $model.filter.start, in: ...Date.now, displayedComponents: .date)
+                        DatePicker("Bis", selection: $model.filter.end, in: ...Date.now, displayedComponents: .date)
+                    }
+                    .labelsHidden()
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .background(Theme.background)
+                }
+            }
+            .onChange(of: model.filter) { Task { await model.load(using: app.apiClient) } }
         }
     }
 }

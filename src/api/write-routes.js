@@ -179,4 +179,21 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit}){
     await audit(req,req.userId,req.params.kind+'.archive',def.table,req.params.id,{source:'ios'});
     res.status(204).end();
   }));
+
+  // --- Eigenes Profil (wie POST /account/profile; Passwortwechsel bewusst nicht in der App) ---
+  router.put('/account',wrap(async(req,res)=>{
+    const b=req.body??{},name=String(b.name??'').trim(),email=String(b.email??'').trim();
+    if(!name||name.length>160)return fail(res,422,'Bitte einen Namen angeben.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>255)return fail(res,422,'Bitte eine gültige E-Mail-Adresse angeben.');
+    if(!['system','light','dark'].includes(b.theme))return fail(res,422,'Ungültige Darstellung.');
+    if(!/^[A-Z]{3}$/.test(b.currency??''))return fail(res,422,'Ungültige Währung.');
+    try{
+      await db.query('UPDATE users SET name=$1,email=$2,theme=$3,currency=$4,updated_at=now() WHERE id=$5',[name,email,b.theme,b.currency,req.userId]);
+    }catch(error){
+      if(error.code==='23505')return fail(res,409,'Diese E-Mail-Adresse wird bereits verwendet.');
+      throw error;
+    }
+    await audit(req,req.userId,'account.profile','user',req.userId,{source:'ios'});
+    res.status(204).end();
+  }));
 };

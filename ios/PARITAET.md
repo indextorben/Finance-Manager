@@ -10,7 +10,7 @@ PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 |---|---|---|
 | Design/Style-Guide | teilweise | `Design/Theme.swift`; Erfassen, Verlauf, Anmeldung umgestellt |
 | Navigation (Reiter + Mehr) | teilweise | `RootTabs.swift`; „Mehr“ noch leer |
-| Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Offen: eigener Zeitraum, Kontoauswahl/Währung, Widget-Layout |
+| Dashboard | teilweise | Vermögen, Kennzahlen, Cashflow- und Kategorie-Diagramm, Budget, Prognose, Zahlungen, Insights, Letzte, Konten. Zeitraum (auch eigener), Konto und Währung wählbar (ungeprüft). Offen: Widget-Layout |
 | Einnahmen / Ausgaben (Listen, Filter, Suche, Detail) | teilweise | Reiter „Buchungen“: Art, Status, Suche, Seiten à 25, Detail. Offen: Filter nach Konto/Kategorie/Zeitraum/Bereich in der Oberfläche (Endpunkt kann es), Duplikat-Filter |
 | Konten, Kategorien | fertig (nur Ansicht) | unter „Mehr“; Konto-Detail mit Buchungen noch offen |
 | Wiederkehrende Buchungen, Rechnungen, Belege, Steuer | teilweise | Nur Ansicht unter „Mehr“. Belege: nur Angaben, keine Datei-Vorschau/-Download. Währung bei diesen Listen fest EUR (Server liefert sie nicht mit) |

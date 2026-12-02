@@ -197,3 +197,21 @@ test('Rechnungen und Stammdaten schreiben: 401, 422, 404 und feste Tabellenliste
   await request(app).delete(`/api/v1/master/customers/${ID}`).set(...h).expect(404);
   assert.deepEqual(seen.filter(c=>/DELETE FROM customers/.test(c.sql)).at(-1).params,[ID,'u1']);
 });
+
+test('Profil ändern: 401, 422 bei ungültigen Angaben, Update nur für die eigene ID',async()=>{
+  const bare=express().use('/api/v1',createApiRouter({db:{query:async()=>({rows:[],rowCount:0})},verifyPassword:async()=>false}));
+  await request(bare).put('/api/v1/account').send({}).expect(401);
+  const seen=[];
+  const db={query:async(sql,params)=>{
+    if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1};
+    seen.push({sql,params});return{rows:[],rowCount:1};
+  }};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false}));
+  const h=['Authorization','Bearer t'],ok={name:'Ada',email:'ada@example.invalid',theme:'dark',currency:'EUR'};
+  for(const patch of [{name:' '},{email:'kaputt'},{theme:'bunt'},{currency:'eur'},{role:'ADMIN',name:''}])
+    await request(app).put('/api/v1/account').set(...h).send({...ok,...patch}).expect(422);
+  await request(app).put('/api/v1/account').set(...h).send({...ok,role:'ADMIN'}).expect(204);
+  const update=seen.find(c=>/UPDATE users/.test(c.sql));
+  assert.equal(update.params[4],'u1');
+  assert.ok(!/role/.test(update.sql),'Rolle ist über die App nicht änderbar');
+});

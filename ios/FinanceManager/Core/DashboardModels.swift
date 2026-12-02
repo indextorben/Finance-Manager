@@ -114,6 +114,27 @@ struct DashboardData: Decodable, Sendable {
     let recent: [Recent]
     let accounts: [AccountBalance]
     let periods: [String: String]
+    let currencies: [String]
+}
+
+/// Filter der Finanzübersicht (gleiche Namen wie in der Web-App).
+struct DashboardFilter: Equatable, Sendable {
+    var period = "month"
+    var start = Date.now
+    var end = Date.now
+    var account: String?
+    var currency: String?
+
+    var query: [URLQueryItem] {
+        var items = [URLQueryItem(name: "period", value: period)]
+        if period == "custom" {
+            items.append(.init(name: "start", value: Day.wireFormat(start)))
+            items.append(.init(name: "end", value: Day.wireFormat(end)))
+        }
+        if let account { items.append(.init(name: "account", value: account)) }
+        if let currency { items.append(.init(name: "currency", value: currency)) }
+        return items
+    }
 }
 
 extension Money {

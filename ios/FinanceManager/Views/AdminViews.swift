@@ -109,6 +109,7 @@ struct AccountView: View {
     @State private var profile: AccountProfile?
     @State private var error: String?
     @State private var confirmSignOut = false
+    @State private var editing = false
 
     var body: some View {
         List {
@@ -127,6 +128,10 @@ struct AccountView: View {
         }
         .themedList()
         .navigationTitle("Konto")
+        .toolbar { if profile != nil { Button("Bearbeiten") { editing = true } } }
+        .sheet(isPresented: $editing) {
+            if let profile { ProfileFormView(profile: profile) { await load() } }
+        }
         .confirmationDialog("Wirklich abmelden?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Abmelden", role: .destructive) { Task { await app.signOut() } }
         } message: {

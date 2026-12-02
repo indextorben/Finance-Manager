@@ -68,6 +68,13 @@ struct InvoicePayload: Encodable, Sendable {
     var notes: String?
 }
 
+struct ProfilePayload: Encodable, Sendable {
+    var name: String
+    var email: String
+    var theme: String
+    var currency: String
+}
+
 /// Auswahllisten, identisch zur Web-App (accounts.ejs, app.js `categoryIcons`).
 enum Choices {
     static let accountTypes: [(key: String, title: String)] = [

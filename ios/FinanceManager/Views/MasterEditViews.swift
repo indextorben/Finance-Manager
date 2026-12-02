@@ -231,3 +231,44 @@ struct InvoiceFormView: View {
         await onSaved()
     }
 }
+
+/// Eigenes Profil ändern. Passwort und Rolle lassen sich hier bewusst nicht ändern.
+struct ProfileFormView: View {
+    @Environment(AppModel.self) private var app
+    let profile: AccountProfile
+    let onSaved: () async -> Void
+    @State private var name: String
+    @State private var email: String
+    @State private var theme: String
+    @State private var currency: String
+
+    init(profile: AccountProfile, onSaved: @escaping () async -> Void) {
+        self.profile = profile
+        self.onSaved = onSaved
+        _name = State(initialValue: profile.name)
+        _email = State(initialValue: profile.email)
+        _theme = State(initialValue: profile.theme)
+        _currency = State(initialValue: profile.currency)
+    }
+
+    var body: some View {
+        FormScaffold(title: "Profil bearbeiten", canSave: !name.isEmpty && !email.isEmpty, save: save) {
+            Section {
+                TextField("Name", text: $name)
+                TextField("E-Mail", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                KeyPicker(title: "Darstellung (Web)", choices: [("system", "System"), ("light", "Hell"), ("dark", "Dunkel")], selection: $theme)
+                TextField("Währung", text: $currency).textInputAutocapitalization(.characters).autocorrectionDisabled()
+            } footer: {
+                Text("Die App folgt immer der Darstellung des iPhones. Passwort ändern geht nur in der Web-App.")
+            }
+        }
+    }
+
+    private func save() async throws {
+        guard let client = app.apiClient else { throw APIError.unreachable("Nicht angemeldet.") }
+        try await client.write("account", method: "PUT", body: ProfilePayload(
+            name: name.trimmingCharacters(in: .whitespaces), email: email.trimmingCharacters(in: .whitespaces),
+            theme: theme, currency: currency.uppercased()))
+        await onSaved()
+    }
+}
