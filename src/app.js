@@ -9,7 +9,7 @@ const AMOUNT_HINT='Bitte einen Betrag wie 1.234,56 angeben.';
 // Unvollständige Formulare: jedes beanstandete Feld einzeln benennen statt einer pauschalen Fehlerseite.
 function invalid(res,{back,errors,title}){return res.status(422).render('validation',{title:title||'Angaben prüfen',back:back||'/dashboard',errors})}
 const txBack=b=>b.return_to==='income'?'/income':b.return_to==='expense'?'/expenses':'/transactions';
-async function readTransaction(req){const b=req.body,errors=[];let description=String(b.description||'').trim();if(description)description=await canonicalDescription(uid(req),description);
+async function readTransaction(req){const b=req.body,errors=[];let description=String(b.description||'').trim();if(description)description=await canonicalDescription(uid(req),description,b.keep_spelling);
   const net=parseAmount(b.net_amount),tax=parseOptionalAmount(b.tax_amount,0);
   const hasGross=b.gross_amount!==undefined&&String(b.gross_amount).trim()!=='';
   const gross=hasGross?parseAmount(b.gross_amount):(Number.isFinite(net)&&Number.isFinite(tax)?net+tax:NaN);
@@ -33,7 +33,7 @@ const mainAccountOf=accounts=>(accounts.find(a=>/haupt/i.test(a.name))||accounts
 const DESCRIPTION_LIMIT=300;
 // Vorschlag je Beschreibung: Kategorie und Betrag der letzten Buchung – eine Standardbuchung,
 // die als Preisvorlage markiert ist, hat dabei Vorrang (template DESC).
-async function descriptionSuggestions(id){return (await db.query(`WITH used AS (
+async function descriptionSuggestions(id){const rows=(await db.query(`WITH used AS (
   SELECT btrim(description) description,category_id,tx_date last_used,net_amount net,tax_amount tax,gross_amount gross,false template FROM transactions WHERE user_id=$1 AND NOT archived AND btrim(description)<>''
   UNION ALL
   SELECT btrim(description) description,category_id,next_date last_used,amount net,0 tax,amount gross,price_template template FROM recurring_transactions WHERE user_id=$1 AND btrim(description)<>''
@@ -43,10 +43,10 @@ SELECT description,count(*) uses,
   (array_agg(net ORDER BY template DESC,last_used DESC NULLS LAST))[1] net,
   (array_agg(tax ORDER BY template DESC,last_used DESC NULLS LAST))[1] tax,
   (array_agg(gross ORDER BY template DESC,last_used DESC NULLS LAST))[1] gross,
-  bool_or(template) template
-FROM used GROUP BY description ORDER BY count(*) DESC,max(last_used) DESC,description LIMIT ${DESCRIPTION_LIMIT}`,[id])).rows}
-// Tippfehler in Gross-/Kleinschreibung oder Leerzeichen auf die bereits gespeicherte Schreibweise zurueckfuehren.
-async function canonicalDescription(id,description){if(!description)return description;let r=await db.query("SELECT btrim(description) description,count(*) uses FROM transactions WHERE user_id=$1 AND NOT archived AND lower(btrim(description))=lower($2) GROUP BY 1 UNION ALL SELECT btrim(description) description,count(*) uses FROM recurring_transactions WHERE user_id=$1 AND lower(btrim(description))=lower($2) GROUP BY 1",[id,description]);if(!r.rowCount)return description;let best=new Map();for(const row of r.rows)best.set(row.description,(best.get(row.description)||0)+ +row.uses);if(best.has(description))return description;return [...best.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'de'))[0][0]}
+  bool_or(template) template,max(last_used) last_used
+FROM used GROUP BY description`,[id])).rows;return require('./services/description-suggestions').mergeSuggestions(rows,DESCRIPTION_LIMIT)}
+// Abweichende Schreibweisen auf die bereits gespeicherte zurueckfuehren – ausser sie wurde bewusst behalten.
+async function canonicalDescription(id,description,keep){if(!description||String(keep||'').trim()===description)return description;let r=await db.query("SELECT btrim(description) description,count(*) uses FROM transactions WHERE user_id=$1 AND NOT archived GROUP BY 1 UNION ALL SELECT btrim(description) description,count(*) uses FROM recurring_transactions WHERE user_id=$1 GROUP BY 1",[id]);return require('./services/description-suggestions').preferredSpelling(r.rows,description)}
 async function refs(req){let id=uid(req);let [a,c,cu,s,p]=await Promise.all([db.query('SELECT * FROM accounts WHERE user_id=$1 AND NOT archived ORDER BY name',[id]),db.query('SELECT * FROM categories WHERE user_id=$1 AND NOT archived ORDER BY name',[id]),db.query('SELECT * FROM customers WHERE user_id=$1 ORDER BY name',[id]),db.query('SELECT * FROM suppliers WHERE user_id=$1 ORDER BY name',[id]),db.query('SELECT * FROM projects WHERE user_id=$1 AND NOT archived ORDER BY name',[id])]);return {accounts:a.rows,categories:c.rows,customers:cu.rows,suppliers:s.rows,projects:p.rows,mainAccountId:mainAccountOf(a.rows),descriptions:await descriptionSuggestions(id)}}
 const DUP_DATE=/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 const MONTH_RE=/^[0-9]{4}-(0[1-9]|1[0-2])$/;
@@ -72,7 +72,7 @@ async function readRecurring(req){let b=req.body,amount=parseAmount(b.amount),er
   if(!ISO_DATE.test(b.next_date||''))errors.push(['Nächster Termin','Bitte ein Datum auswählen.']);
   errors.push(...newCategoryErrors(b));
   if(errors.length)return {errors};
-  return {errors,type,amount,description:await canonicalDescription(uid(req),description),frequency:RECURRING_FREQUENCIES.includes(b.frequency)?b.frequency:'monthly',next_date:b.next_date,account_id:b.account_id||null,category_id:await resolveCategoryId(req,type),price_template:!!b.price_template}}
+  return {errors,type,amount,description:await canonicalDescription(uid(req),description,b.keep_spelling),frequency:RECURRING_FREQUENCIES.includes(b.frequency)?b.frequency:'monthly',next_date:b.next_date,account_id:b.account_id||null,category_id:await resolveCategoryId(req,type),price_template:!!b.price_template}}
 const recurringInvalid=(res,errors)=>invalid(res,{back:'/recurring',errors,title:'Standardbuchung konnte nicht gespeichert werden'});
 app.post('/recurring',auth,async(req,res)=>{let v=await readRecurring(req);if(v.errors.length)return recurringInvalid(res,v.errors);
   let r=await db.query('INSERT INTO recurring_transactions(user_id,type,description,amount,frequency,next_date,account_id,category_id,price_template) VALUES($1,$2,$3,$4,$5,$6,$7::uuid,$8::uuid,$9) RETURNING id',[uid(req),v.type,v.description,v.amount,v.frequency,v.next_date,v.account_id,v.category_id,v.price_template]);

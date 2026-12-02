@@ -5,15 +5,14 @@
 (() => {
   'use strict';
 
-  const inputs = root => root.querySelectorAll('input[list="descriptionSuggestions"]');
+  // Das Vorschlagsfeld ersetzt das list-Attribut durch data-description-input.
+  const inputs = root => root.querySelectorAll('input[data-description-input], input[list="descriptionSuggestions"]');
   const amountFields = form => form ? form.querySelectorAll('input[data-suggest-amount]') : [];
 
   function suggestionFor(value) {
-    const name = value.trim().toLowerCase();
-    if (!name) return null;
-    const option = [...document.querySelectorAll('#descriptionSuggestions option')]
-      .find(o => o.value.trim().toLowerCase() === name);
-    return option ? option.dataset : null;
+    const options = [...document.querySelectorAll('#descriptionSuggestions option')];
+    const name = window.DescriptionName.canonicalName(options.map(o => o.value), value);
+    return name === null ? null : options.find(o => o.value === name).dataset;
   }
 
   function applyCategory(form, data) {

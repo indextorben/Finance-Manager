@@ -7,4 +7,7 @@
   const suggestAttr=(name,value)=>value===null||value===undefined?'':` data-${name}="${String(value).replace(/[^0-9a-fA-F.-]/g,'')}"`;
   const suggestAmount=value=>{const n=Number(value);return Number.isFinite(n)?n.toFixed(2):null};
 %>
+<link rel="stylesheet" href="/css/description-combobox.css">
+<script src="/js/description-name.js"></script>
+<script src="/js/description-combobox.js"></script>
 <datalist id="descriptionSuggestions"><% (locals.descriptions||[]).forEach(d=>{ %><option value="<%= d.description %>"<%- suggestAttr('category',d.category_id) %><%- suggestAttr('net',suggestAmount(d.net)) %><%- suggestAttr('tax',suggestAmount(d.tax)) %><%- suggestAttr('gross',suggestAmount(d.gross)) %><%- d.template?' data-template="1"':'' %>></option><% }) %></datalist>
