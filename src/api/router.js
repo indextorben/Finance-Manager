@@ -91,6 +91,7 @@ module.exports=function createApiRouter({db,verifyPassword,loadDashboard,loadAcc
     res.status(204).end();
   }));
 
+  require('./write-routes')(router,{db,wrap,fail,audit});
   require('./read-routes')(router,{db,wrap,fail,loadDashboard,loadAccountBalances,updateChecker});
 
   router.use((req,res)=>fail(res,404,'Nicht gefunden.'));

@@ -51,3 +51,12 @@ Bestehend: `login`, `logout`, `bootstrap`, `POST/DELETE transactions`. Neue Endp
   **Updates-Einschränkung:** Der Update-Status liegt in der Web-App im Arbeitsspeicher des Web-Prozesses. Die Schnittstelle läuft getrennt und
   fragt GitHub selbst ab (höchstens alle 6 Stunden). „Installiert“ ist dort nur bekannt, wenn `APP_COMMIT` beim API-Dienst gesetzt ist;
   ansonsten zeigt die App „unbekannt“. Hier nicht gegen GitHub getestet (Sandbox ohne Zugriff → Status „Prüfung fehlgeschlagen“).
+
+### Schreibende Endpunkte (`src/api/write-routes.js`)
+`PUT /transactions/:id` (mit Duplikatprüfung, 409 + `duplicates`, bestätigbar mit `confirmDuplicate`), `POST /accounts`,
+`POST /accounts/:id/archive`, `POST /categories`, `PUT /categories/:id`, `POST /categories/:id/toggle`,
+`POST /recurring`, `PUT /recurring/:id`, `POST /recurring/:id/toggle`, `DELETE /recurring/:id`.
+Gleiche Regeln wie die Web-App (Validierung, Brutto = Netto + Steuer, Besitzprüfung über `user_id`, Audit-Einträge mit `source: ios`).
+Tests: 401 ohne Token, 422 bei ungültiger Eingabe, 404 bei fremdem Datensatz (Mock). Mit echter PostgreSQL geprüft:
+Änderung, Duplikat-409, fremder Benutzer bekommt 404, Audit-Zeilen vorhanden.
+Noch ohne Endpunkt: Rechnungen, Belege (Upload), Import, Stammdaten, Konto/Passwort, Benutzerverwaltung, Updates auslösen.

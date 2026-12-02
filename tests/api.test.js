@@ -135,3 +135,37 @@ test('Protokoll, Benutzer, Updates, Konto, Stammdaten: Token- und Rollenprüfung
   await request(user.app).get('/api/v1/master/users').set(...h).expect(404);
   await request(user.app).get('/api/v1/master/customers;drop').set(...h).expect(404);
 });
+
+test('Schreib-Endpunkte: 401 ohne Token, 422 bei ungültiger Eingabe, 404 bei fremdem Datensatz',async()=>{
+  const ID='3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b';
+  const none={query:async()=>({rows:[],rowCount:0})};
+  const bare=express().use('/api/v1',createApiRouter({db:none,verifyPassword:async()=>false}));
+  const calls=[['put',`transactions/${ID}`],['post','accounts'],['post',`accounts/${ID}/archive`],['post','categories'],['put',`categories/${ID}`],['post',`categories/${ID}/toggle`],['post','recurring'],['put',`recurring/${ID}`],['post',`recurring/${ID}/toggle`],['delete',`recurring/${ID}`]];
+  for(const [m,p] of calls)await request(bare)[m](`/api/v1/${p}`).send({}).expect(401);
+
+  const seen=[];
+  const db={query:async(sql,params)=>{
+    if(/UPDATE api_tokens/.test(sql))return{rows:[{id:'k',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1};
+    seen.push({sql,params});return{rows:[],rowCount:0}; // nichts gefunden / nichts geändert
+  }};
+  const app=express().use('/api/v1',createApiRouter({db,verifyPassword:async()=>false}));
+  const h=['Authorization','Bearer t'];
+  const tx={type:'expense',date:'2026-12-02',description:'Test',net:'10,00',tax:'1,90'};
+  await request(app).put(`/api/v1/transactions/${ID}`).set(...h).send({...tx,type:'x'}).expect(422);
+  await request(app).put(`/api/v1/transactions/${ID}`).set(...h).send({...tx,net:'-1'}).expect(422);
+  await request(app).put(`/api/v1/transactions/${ID}`).set(...h).send({...tx,accountId:'kein'}).expect(422);
+  await request(app).put('/api/v1/transactions/kaputt').set(...h).send(tx).expect(404);
+  await request(app).put(`/api/v1/transactions/${ID}`).set(...h).send({...tx,confirmDuplicate:true}).expect(404);
+  const update=seen.at(-1);
+  assert.equal(update.params[5],11.9);          // Brutto = Netto + Steuer
+  assert.equal(update.params[12],'u1');         // nur eigene Buchungen
+  await request(app).post('/api/v1/accounts').set(...h).send({name:'',type:'bank'}).expect(422);
+  await request(app).post('/api/v1/accounts').set(...h).send({name:'A',type:'bitcoin'}).expect(422);
+  await request(app).post('/api/v1/categories').set(...h).send({name:'A',kind:'expense',color:'rot',icon:'tag'}).expect(422);
+  await request(app).post('/api/v1/recurring').set(...h).send({description:'Miete',amount:'0',nextDate:'2026-12-15'}).expect(422);
+  await request(app).post('/api/v1/recurring').set(...h).send({description:'Miete',amount:'5',nextDate:'2026-12-15',accountId:ID}).expect(422);
+  for(const [m,p] of [['post',`accounts/${ID}/archive`],['put',`categories/${ID}`],['post',`categories/${ID}/toggle`],['put',`recurring/${ID}`],['post',`recurring/${ID}/toggle`],['delete',`recurring/${ID}`]]){
+    const body=p.startsWith('categories/')&&m==='put'?{name:'A',kind:'both',color:'#112233',icon:'tag'}:{description:'M',amount:'5',nextDate:'2026-12-15'};
+    await request(app)[m](`/api/v1/${p}`).set(...h).send(body).expect(404);
+  }
+});
