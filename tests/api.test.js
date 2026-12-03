@@ -346,4 +346,6 @@ test('Benutzerverwaltung: nur Administratoren, eigenes Konto nicht deaktivierbar
   await request(admin).post('/api/v1/users').set('Authorization','Bearer t').send({name:'A',username:'ab',email:'kaputt',password:'x'.repeat(12)}).expect(422);
   await request(admin).post('/api/v1/users').set('Authorization','Bearer t').send({name:'A',username:'ab',email:'a@example.invalid',password:'kurz'}).expect(422);
   await request(admin).post('/api/v1/users/3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b/toggle').set('Authorization','Bearer t').expect(409);
+  await request(admin).post('/api/v1/users/3F2B8C1E-5A4D-4E7F-9B21-0C8D6E5F4A3B/toggle').set('Authorization','Bearer t').expect(409);
+  await request(admin).post('/api/v1/users').set('Authorization','Bearer t').send({role:'ADMIN'}).expect(403);
 });

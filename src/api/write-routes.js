@@ -332,6 +332,8 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
   const adminOnly=(req,res,next)=>req.role==='ADMIN'?next():fail(res,403,'Keine Berechtigung.');
   router.post('/users',adminOnly,wrap(async(req,res)=>{
     const b=req.body??{};
+    // Administratoren entstehen nur in der Web-App: ein gestohlenes App-Token soll keine bleibenden Admin-Konten anlegen können.
+    if(b.role!=null&&b.role!=='USER')return fail(res,403,'Administratoren kannst du nur in der Web-App anlegen.');
     const name=String(b.name??'').trim(),username=String(b.username??'').trim(),email=String(b.email??'').trim().toLowerCase(),password=String(b.password??'');
     if(!name||name.length>120||!username||username.length>60||/\s/.test(username))return fail(res,422,'Name und Benutzername angeben (Benutzername ohne Leerzeichen).');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>255)return fail(res,422,'Bitte eine gültige E-Mail-Adresse angeben.');
@@ -339,7 +341,7 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
     const argon2=require('argon2');
     const hash=await argon2.hash(password,{type:argon2.argon2id});
     try{
-      const r=await db.query('INSERT INTO users(name,username,email,password_hash,role) VALUES($1,$2,$3,$4,$5) RETURNING id',[name,username,email,hash,b.role==='ADMIN'?'ADMIN':'USER']);
+      const r=await db.query("INSERT INTO users(name,username,email,password_hash,role) VALUES($1,$2,$3,$4,'USER') RETURNING id",[name,username,email,hash]);
       await audit(req,req.userId,'user.create','user',r.rows[0].id,{source:'ios'});
     }catch(error){
       if(error.code==='23505')return fail(res,409,'Benutzername oder E-Mail-Adresse wird bereits verwendet.');
@@ -349,10 +351,12 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
   }));
   router.post('/users/:id/toggle',adminOnly,wrap(async(req,res)=>{
     if(!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');
-    if(req.params.id===req.userId)return fail(res,409,'Eigenes Administratorkonto kann hier nicht deaktiviert werden.');
-    const r=await db.query('UPDATE users SET active=NOT active WHERE id=$1 RETURNING id',[req.params.id]);
+    // PostgreSQL vergleicht UUIDs ohne Groß-/Kleinschreibung, JavaScript nicht.
+    const id=req.params.id.toLowerCase();
+    if(id===req.userId)return fail(res,409,'Eigenes Administratorkonto kann hier nicht deaktiviert werden.');
+    const r=await db.query('UPDATE users SET active=NOT active WHERE id=$1 RETURNING id',[id]);
     if(!r.rowCount)return fail(res,404,'Nicht gefunden.');
-    await audit(req,req.userId,'user.toggle','user',req.params.id,{source:'ios'});
+    await audit(req,req.userId,'user.toggle','user',id,{source:'ios'});
     res.status(204).end();
   }));
 

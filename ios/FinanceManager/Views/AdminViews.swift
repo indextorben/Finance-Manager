@@ -114,7 +114,6 @@ struct UserFormView: View {
     @State private var username = ""
     @State private var email = ""
     @State private var password = ""
-    @State private var role = "USER"
 
     var body: some View {
         FormScaffold(title: "Benutzer erstellen",
@@ -124,20 +123,18 @@ struct UserFormView: View {
                 TextField("Benutzername", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled()
                 TextField("E-Mail", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                 SecureField("Initialpasswort (mind. 12 Zeichen)", text: $password)
-                Picker("Rolle", selection: $role) {
-                    Text("Benutzer").tag("USER")
-                    Text("Administrator").tag("ADMIN")
-                }
+            } footer: {
+                Text("Neue Konten sind normale Benutzer. Administratoren legst du in der Web-App an.")
             }
         }
     }
 
-    private struct Payload: Encodable, Sendable { let name, username, email, password, role: String }
+    private struct Payload: Encodable, Sendable { let name, username, email, password: String }
 
     private func save() async throws {
         guard let client = app.apiClient else { throw APIError.unreachable("Nicht angemeldet.") }
         try await client.write("users", method: "POST",
-                               body: Payload(name: name, username: username, email: email, password: password, role: role))
+                               body: Payload(name: name, username: username, email: email, password: password))
         await onSaved()
     }
 }
