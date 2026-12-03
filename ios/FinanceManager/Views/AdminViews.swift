@@ -84,7 +84,9 @@ struct MasterDataView: View {
 
     var body: some View {
         List {
-            PageHeader(eyebrow: "Stammdaten", title: title, subtitle: nil).plainRow()
+            PageHeader(eyebrow: "Stammdaten", title: title, subtitle: "Stammdaten verwalten.").plainRow()
+            Button { adding = true } label: { Label("Neu", systemImage: "plus") }
+                .buttonStyle(CompactPrimaryButtonStyle()).frame(maxWidth: .infinity, alignment: .leading).plainRow()
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             ForEach(list.items) { item in
                 VStack(alignment: .leading, spacing: 4) {
@@ -265,11 +267,15 @@ struct UpdatesView: View {
     @Environment(AppModel.self) private var app
     @State private var status: UpdateStatus?
     @State private var error: String?
+    @State private var checking = false
 
     var body: some View {
         List {
             PageHeader(eyebrow: "Administration", title: "Updates", subtitle: "Automatische Prüfung des GitHub-Repositories.").plainRow()
             InfoNote(text: "Die App prüft automatisch, installiert Updates aber nicht unbeaufsichtigt.").plainRow()
+            Button { Task { await load(refresh: true) } } label: { Label("Jetzt prüfen", systemImage: "arrow.clockwise") }
+                .buttonStyle(CompactPrimaryButtonStyle()).disabled(checking)
+                .frame(maxWidth: .infinity, alignment: .leading).plainRow()
             if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             if let status {
                 VStack(alignment: .leading, spacing: 10) {
@@ -290,6 +296,19 @@ struct UpdatesView: View {
                     updateLine("Installierter Commit", status.currentCommit.map { String($0.prefix(7)) } ?? "unbekannt")
                     updateLine("Neuester Commit", status.latestCommit.map { String($0.prefix(7)) } ?? "–")
                     if let message = status.latestMessage { Text(message).font(.footnote).foregroundStyle(Theme.muted) }
+                    if let checked = status.checkedAt { updateLine("Letzte Prüfung", checkedText(checked)) }
+                }
+                .cardRow()
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("Sicher aktualisieren", systemImage: "checkmark.shield").font(.headline).foregroundStyle(Theme.text)
+                    Text("Die App prüft automatisch, installiert Updates aber nicht unbeaufsichtigt. So werden lokale Änderungen und laufende Container nicht beschädigt.")
+                        .font(.subheadline).foregroundStyle(Theme.muted)
+                    Text("Im Projektordner ausführen:").font(.subheadline).foregroundStyle(Theme.text)
+                    Text("git pull --ff-only origin \(status.branch ?? "main")\ndocker compose up -d --build")
+                        .font(.system(.footnote, design: .monospaced)).foregroundStyle(Theme.text).textSelection(.enabled)
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(Theme.border, lineWidth: 1))
                 }
                 .cardRow()
             }
@@ -308,9 +327,18 @@ struct UpdatesView: View {
         }
     }
 
-    private func load() async {
+    private func checkedText(_ iso: String) -> String {
+        let parser = ISO8601DateFormatter()
+        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let date = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return iso }
+        return date.formatted(.dateTime.day().month().year().hour().minute().locale(Locale(identifier: "de_DE")))
+    }
+
+    private func load(refresh: Bool = false) async {
         guard let client = app.apiClient else { return }
-        do { status = try await client.get("updates", as: UpdateStatus.self); error = nil }
+        checking = true
+        defer { checking = false }
+        do { status = try await client.get(refresh ? "updates?refresh=1" : "updates", as: UpdateStatus.self); error = nil }
         catch { self.error = error.localizedDescription }
     }
 }

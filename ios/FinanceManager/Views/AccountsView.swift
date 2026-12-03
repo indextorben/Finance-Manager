@@ -10,6 +10,8 @@ struct AccountsView: View {
         List {
             PageHeader(eyebrow: "Organisation", title: "Konten",
                        subtitle: "Bankkonten, Kreditkarten, PayPal und Bargeld mit Anfangssaldo verwalten.").plainRow()
+            Button { adding = true } label: { Label("Konto hinzufügen", systemImage: "plus") }
+                .buttonStyle(CompactPrimaryButtonStyle()).frame(maxWidth: .infinity, alignment: .leading).plainRow()
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             ForEach(list.items) { account in card(account).cardRow() }
         }
@@ -87,6 +89,8 @@ struct CategoriesView: View {
         List {
             PageHeader(eyebrow: "Organisation", title: "Kategorien",
                        subtitle: "Ordne deinen Buchungen Farben und leicht erkennbare Symbole zu.").plainRow()
+            Button { adding = true } label: { Label("Kategorie anlegen", systemImage: "plus") }
+                .buttonStyle(CompactPrimaryButtonStyle()).frame(maxWidth: .infinity, alignment: .leading).plainRow()
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             if list.hasLoaded {
                 HStack {
@@ -120,7 +124,7 @@ struct CategoriesView: View {
                 Text(category.kindTitle).font(.footnote).foregroundStyle(Theme.muted)
                 HStack(spacing: 6) {
                     Circle().fill(category.swatch).frame(width: 14, height: 14).overlay(Circle().stroke(Theme.border, lineWidth: 1))
-                    Text(category.color).font(.caption.monospaced()).foregroundStyle(Theme.muted)
+                    Text(category.color.uppercased()).font(.caption.monospaced()).foregroundStyle(Theme.muted)
                     Text("· \(category.uses) Buchungen").font(.caption).foregroundStyle(Theme.muted)
                 }
                 .accessibilityElement(children: .combine)

@@ -114,7 +114,7 @@ module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccoun
   router.get('/updates',admin,wrap(async(req,res)=>{
     const checker=updateChecker??require('../services/update-checker');
     let status=checker.getStatus();
-    if(status.status==='idle'||!status.checkedAt||Date.now()-Date.parse(status.checkedAt)>6*3600_000)status=await checker.checkForUpdates();
+    if(req.query.refresh==='1'||status.status==='idle'||!status.checkedAt||Date.now()-Date.parse(status.checkedAt)>6*3600_000)status=await checker.checkForUpdates();
     res.set('Cache-Control','no-store').json(status);
   }));
 
