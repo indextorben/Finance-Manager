@@ -60,20 +60,29 @@ jobs:
           TEST_RUNNER_FM_USER: demo
           TEST_RUNNER_FM_SHOT_DIR: ${{ runner.temp }}/shots
         run: |
-          set -o pipefail
           export TEST_RUNNER_FM_PASSWORD="$DEMO_PASSWORD"
           DEVICE=$(xcrun simctl list devices available | grep -m1 -o 'iPhone 1[0-9][^(]*' | sed 's/ *$//')
           echo "Gerät: $DEVICE"
-          xcodebuild test-without-building -project FinanceManager.xcodeproj -scheme FinanceManager \
-            -destination "platform=iOS Simulator,name=$DEVICE" -derivedDataPath build \
-            -resultBundlePath ../tour.xcresult 2>&1 | tee ../tour.log | tail -n 40
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b >/dev/null
+          status=0
+          for modus in light dark; do
+            xcrun simctl ui "$DEVICE" appearance "$modus"
+            if [ "$modus" = light ]; then test_name=testTour1Light; else test_name=testTour2Dark; fi
+            xcodebuild test-without-building -project FinanceManager.xcodeproj -scheme FinanceManager \
+              -destination "platform=iOS Simulator,name=$DEVICE" -derivedDataPath build \
+              -only-testing:FinanceManagerUITests/ScreenshotTourTests/$test_name \
+              -resultBundlePath "../tour-$modus.xcresult" > "../tour-$modus.log" 2>&1 || status=1
+            tail -n 15 "../tour-$modus.log"
+          done
+          exit $status
 
       - name: Ergebnisse sammeln
         if: always()
         run: |
           rm -rf ios/ci-ergebnisse
           mkdir -p ios/ci-ergebnisse
-          cp build.log tour.log api.log ios/ci-ergebnisse/ 2>/dev/null || true
+          cp build.log tour-light.log tour-dark.log api.log ios/ci-ergebnisse/ 2>/dev/null || true
           cp -R "$RUNNER_TEMP/shots" ios/ci-ergebnisse/ 2>/dev/null || true
           for f in ios/ci-ergebnisse/shots/*.png; do [ -e "$f" ] && sips --resampleWidth 390 "$f" >/dev/null; done
 
@@ -93,5 +102,6 @@ jobs:
           name: ios-ergebnisse
           path: |
             ios/ci-ergebnisse
-            tour.xcresult
+            tour-light.xcresult
+            tour-dark.xcresult
           retention-days: 14

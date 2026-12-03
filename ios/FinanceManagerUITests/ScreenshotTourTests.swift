@@ -16,7 +16,7 @@ final class ScreenshotTourTests: XCTestCase {
     private func tour(style: String) throws {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
-        XCUIDevice.shared.appearance = style == "dark" ? .dark : .light
+        // Hell/Dunkel stellt der Workflow über `simctl ui … appearance` ein.
         app.launch()
 
         guard let server = env["FM_SERVER"], let user = env["FM_USER"], let password = env["FM_PASSWORD"] else {
@@ -44,6 +44,7 @@ final class ScreenshotTourTests: XCTestCase {
         if !angemeldet { shot(app, "login-fehlgeschlagen", style) }
         XCTAssertTrue(angemeldet, "Anmeldung fehlgeschlagen")
         guard angemeldet else { return }
+        dismissPasswordPrompt()
         settle()
         shot(app, "dashboard", style)
         app.swipeUp(); settle(); shot(app, "dashboard-unten", style)
@@ -68,6 +69,15 @@ final class ScreenshotTourTests: XCTestCase {
     /// Tippt per Koordinate; das normale `tap()` scheitert in der Reiterleiste gelegentlich am Scroll-zu-sichtbar.
     private func tapTab(_ app: XCUIApplication, _ title: String) {
         app.tabBars.buttons[title].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    /// Schließt die System-Abfrage „Passwort sichern?“, die nach der Anmeldung im Simulator erscheinen kann.
+    private func dismissPasswordPrompt() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for title in ["Not Now", "Nicht jetzt"] {
+            let button = springboard.buttons[title]
+            if button.waitForExistence(timeout: 4) { button.tap(); return }
+        }
     }
 
     private func settle() { Thread.sleep(forTimeInterval: 2.0) }
