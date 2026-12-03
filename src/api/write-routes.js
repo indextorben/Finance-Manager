@@ -6,18 +6,12 @@ const multer=require('multer');
 const {parseAmount,parseOptionalAmount}=require('../utils/amount');
 const {isUuid}=require('./validate');
 const {validDate}=require('../services/dashboard-finance');
+const sniff=require('../utils/sniff');
 
 const STATUSES=['paid','open','overdue','draft','cancelled'];
 const FREQUENCIES=['weekly','monthly','quarterly','yearly'];
 const ACCOUNT_TYPES=['bank','savings','credit_card','paypal','cash','clearing'];
 const CATEGORY_ICONS=['tag','cart3','basket2','house-door','lightning-charge','car-front','bus-front','fuel-pump','heart-pulse','film','controller','phone','wifi','bag','cup-hot','airplane','book','shield-check','cash-stack','graph-up-arrow','gift','three-dots'];
-// Dateityp anhand der ersten Bytes bestimmen; der vom Gerät gemeldete Typ wird nicht geglaubt.
-const sniff=buffer=>{
-  if(buffer.length>=5&&buffer.subarray(0,5).toString('latin1')==='%PDF-')return{mime:'application/pdf',ext:'.pdf'};
-  if(buffer.length>=3&&buffer[0]===0xff&&buffer[1]===0xd8&&buffer[2]===0xff)return{mime:'image/jpeg',ext:'.jpg'};
-  if(buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])))return{mime:'image/png',ext:'.png'};
-  return null;
-};
 const optUuid=v=>v==null||v===''?null:v;
 
 module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.join(process.cwd(),'uploads')}){

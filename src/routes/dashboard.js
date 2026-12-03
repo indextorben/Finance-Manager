@@ -6,6 +6,8 @@ const { parseAmount } = require('../utils/amount');
 const { loadDashboard } = require('../services/dashboard-data');
 const { PERIODS, WIDGETS, normalizeLayout } = require('../services/dashboard-finance');
 const router = express.Router();
+// Prüfseite des E-Mail-Imports; hier eingehängt, damit sie dieselbe Sitzung und denselben CSRF-Schutz nutzt.
+router.use(require('./mail-inbox')());
 router.use((req, res, next) => {
   if (req.path === '/dashboard' || req.path.startsWith('/api/dashboard')) res.set('Cache-Control', 'no-store');
   next();

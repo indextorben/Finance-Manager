@@ -1,6 +1,21 @@
 # Zusätzlicher Dienst für die iPhone-App. Docker Compose lädt diese Datei automatisch
 # zusammen mit docker-compose.yml und übernimmt die Einstellungen des Dienstes "app".
 services:
+  app:
+    # E-Mail-Import (siehe MAIL-IMPORT.md); Werte stehen nur in .env
+    environment:
+      MAIL_IMAP_HOST: ${MAIL_IMAP_HOST:-}
+      MAIL_IMAP_PORT: ${MAIL_IMAP_PORT:-}
+      MAIL_IMAP_USER: ${MAIL_IMAP_USER:-}
+      MAIL_IMAP_PASSWORD: ${MAIL_IMAP_PASSWORD:-}
+      MAIL_IMAP_FOLDER: ${MAIL_IMAP_FOLDER:-}
+      MAIL_IMPORT_USER: ${MAIL_IMPORT_USER:-}
+      MAIL_IMPORT_DAYS: ${MAIL_IMPORT_DAYS:-}
+      OLLAMA_URL: ${OLLAMA_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_TIMEOUT_MS: ${OLLAMA_TIMEOUT_MS:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
   api:
     extends:
       file: docker-compose.yml
@@ -8,6 +23,7 @@ services:
     container_name: !reset null
     environment:
       API_PORT: "3001" # Port im Container; nach außen gelten API_BIND und API_PORT aus .env
+      MAIL_IMAP_PASSWORD: "" # die iPhone-Schnittstelle braucht das Postfach nicht
     command: ["node", "src/api/server.js"]
     ports: !override
       # Ohne API_BIND ist der Dienst nur auf dem Pi selbst erreichbar.
