@@ -16,6 +16,7 @@ const pages=[['dashboard','/dashboard'],['buchungen','/transactions'],['einnahme
       await page.goto(base+url,{waitUntil:'networkidle'}).catch(()=>{});
       await page.waitForTimeout(600);
       await page.screenshot({path:`${out}/${name}-${scheme}.png`,fullPage:false});
+      if(name==='dashboard')await page.screenshot({path:`${out}/dashboard-voll-${scheme}.png`,fullPage:true});
     }
     await ctx.close();
   }

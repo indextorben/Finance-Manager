@@ -6,10 +6,15 @@ struct KpiCard: View {
     let value: String
     let comparison: DashboardData.Comparison
     var tone: MoneyText.Tone = .plain
+    var icon: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            HStack {
+                Text(title).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                Spacer()
+                if let icon { Image(systemName: icon).font(.footnote).foregroundStyle(Theme.muted).accessibilityHidden(true) }
+            }
             MoneyText(text: value, tone: tone)
                 .font(.title3.weight(.semibold)).minimumScaleFactor(0.6).lineLimit(1)
             Text(comparison.text).font(.caption2)

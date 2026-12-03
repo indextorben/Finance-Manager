@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 
 /// Finanzübersicht wie in der Web-App: Vermögen, Kennzahlen, Diagramme, Prognose, Konten.
 struct DashboardView: View {
@@ -18,7 +19,11 @@ struct DashboardView: View {
                                    "Dein Vermögen ist gegenüber dem Vergleichszeitraum um \(Money.format(abs($0.wealthChange), code: $0.currencyCode)) \($0.wealthChange < 0 ? "gesunken" : "gestiegen")."
                                })
                         .padding(.top, 4)
-                    if model.data != nil { filterFields }
+                    if let d = model.data {
+                        filterFields
+                        Label("\(Day.display(d.period.start)) – \(Day.display(d.period.end))", systemImage: "calendar")
+                            .font(.footnote).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     if let data = model.data {
                         DashboardContent(data: data) { await model.load(using: app.apiClient) }
                     } else if model.isLoading {
@@ -122,14 +127,15 @@ private struct DashboardContent: View {
     @ViewBuilder private var top: some View {
         netWorth
         LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.gap), GridItem(.flexible())], spacing: Theme.gap) {
-            KpiCard(title: "Einnahmen", value: money(data.totals.income), comparison: data.comparisons.income)
-            KpiCard(title: "Ausgaben", value: money(data.totals.expense), comparison: data.comparisons.expense)
+            KpiCard(title: "Einnahmen", value: money(data.totals.income), comparison: data.comparisons.income, tone: .positive, icon: "arrow.down.left")
+            KpiCard(title: "Ausgaben", value: money(data.totals.expense), comparison: data.comparisons.expense, icon: "arrow.up.right")
             KpiCard(title: "Cashflow", value: money(data.cashflow), comparison: data.comparisons.cashflow,
-                    tone: data.cashflow < 0 ? .negative : .positive)
-            KpiCard(title: "Sparquote",
+                    tone: data.cashflow < 0 ? .negative : .positive, icon: "arrow.left.arrow.right")
+            KpiCard(title: "Sparrate",
                     value: data.savingsRate.map { ($0 / 100).formatted(.percent.precision(.fractionLength(1)).locale(Locale(identifier: "de_DE"))) } ?? "–",
-                    comparison: data.comparisons.savings)
+                    comparison: data.comparisons.savings, icon: "chart.pie")
         }
+        receivablesCard
         CashflowChart(buckets: data.series.current, code: code)
         CategoryChart(categories: data.categories, code: code)
     }
@@ -138,9 +144,14 @@ private struct DashboardContent: View {
         BudgetCard(budget: data.monthlyBudget, code: code) { editBudget = true }
         if data.forecast.available { forecast }
         if !data.upcoming.isEmpty { upcoming }
-        if !data.insights.isEmpty { insights }
         if !data.recent.isEmpty { recent }
+        if !data.insights.isEmpty { insights }
         if !data.accounts.isEmpty { accounts }
+        DisclosureGroup("So werden deine Finanzdaten berechnet") {
+            Text("Es zählen bezahlte Buchungen im gewählten Zeitraum sowie die Anfangssalden deiner Konten. Offene Beträge und Prognosen fließen nicht in das Vermögen ein.")
+                .font(.footnote).foregroundStyle(Theme.muted).padding(.top, 6)
+        }
+        .font(.footnote).foregroundStyle(Theme.muted).tint(Theme.muted)
     }
 
     private var budgetSheet: some View {
@@ -149,7 +160,11 @@ private struct DashboardContent: View {
 
     private var netWorth: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("GESAMTVERMÖGEN").font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(Theme.muted)
+            HStack {
+                Text("GESAMTVERMÖGEN").font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(Theme.muted)
+                Spacer()
+                Image(systemName: "wallet.bifold").foregroundStyle(Theme.muted).accessibilityHidden(true)
+            }
             MoneyText(text: money(data.balance), tone: .plain)
                 .font(.system(size: 44, weight: .bold)).minimumScaleFactor(0.6).lineLimit(1)
             HStack(spacing: 4) {
@@ -163,6 +178,18 @@ private struct DashboardContent: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(data.wealthChange < 0 ? Theme.negative : Theme.positive)
             Text("gegenüber dem Vergleichszeitraum").font(.footnote).foregroundStyle(Theme.muted)
+            if data.series.current.count > 1 {
+                Chart(data.series.current) { bucket in
+                    AreaMark(x: .value("Tag", bucket.start), y: .value("Vermögen", bucket.balance))
+                        .foregroundStyle(Theme.accent.opacity(0.12))
+                    LineMark(x: .value("Tag", bucket.start), y: .value("Vermögen", bucket.balance))
+                        .foregroundStyle(Theme.accent).interpolationMethod(.monotone)
+                }
+                .chartXAxis(.hidden).chartYAxis(.hidden)
+                .chartYScale(domain: .automatic(includesZero: false))
+                .frame(height: 56).padding(.vertical, 6)
+                .accessibilityHidden(true)
+            }
             Divider().overlay(Theme.border).padding(.top, 4)
             HStack {
                 Text("Verfügbar nach Rücklage").foregroundStyle(Theme.muted)
@@ -185,12 +212,33 @@ private struct DashboardContent: View {
 
     private var forecast: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PanelHeading(title: "Prognose Monatsende", subtitle: Day.display(data.forecast.end))
+            HStack(alignment: .top) {
+                PanelHeading(title: "Prognose Monatsende", subtitle: "Aus bekannten Zahlungen")
+                Spacer()
+                Badge(text: "Prognose")
+            }
+            row("Aktueller Kontostand", data.balance, .plain)
             row("Erwartete Einnahmen", data.forecast.income, .positive)
             row("Erwartete Ausgaben", data.forecast.expense, .negative)
             Divider().overlay(Theme.border)
-            row("Voraussichtlicher Stand", data.forecast.balance, .plain)
+            Text("Voraussichtlich am \(Day.display(data.forecast.end))").font(.footnote).foregroundStyle(Theme.muted)
+            MoneyText(text: money(data.forecast.balance), tone: .plain).font(.system(size: 32, weight: .bold))
         }.card()
+    }
+
+    private var receivablesCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Offene Forderungen").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Image(systemName: "list.bullet.rectangle").font(.footnote).foregroundStyle(Theme.muted).accessibilityHidden(true)
+            }
+            MoneyText(text: money(data.totals.receivables ?? 0), tone: .plain).font(.title2.weight(.bold))
+            Text("Im gewählten Zeitraum · unbezahlt").font(.caption2).foregroundStyle(Theme.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .accessibilityElement(children: .combine)
     }
 
     private func row(_ title: String, _ value: Double, _ tone: MoneyText.Tone) -> some View {
@@ -203,15 +251,16 @@ private struct DashboardContent: View {
 
     private var upcoming: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PanelHeading(title: "Kommende Zahlungen")
+            PanelHeading(title: "Kommende Zahlungen", subtitle: "Bekannte Ausgaben bis Monatsende")
             ForEach(data.upcoming.prefix(8)) { payment in
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(payment.description).foregroundStyle(Theme.text)
-                        Text(Day.display(payment.date)).font(.caption).foregroundStyle(Theme.muted)
+                Divider().overlay(Theme.border)
+                HStack(alignment: .center, spacing: 12) {
+                    Text(Day.display(payment.date)).font(.caption).foregroundStyle(Theme.muted).frame(width: 48, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(payment.description).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                     }
                     Spacer()
-                    MoneyText(text: money(payment.amount))
+                    MoneyText(text: money(payment.amount), tone: .negative).font(.subheadline.weight(.semibold))
                 }.accessibilityElement(children: .combine)
             }
         }.card()
@@ -219,26 +268,34 @@ private struct DashboardContent: View {
 
     private var insights: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PanelHeading(title: "Finanzielle Insights")
+            PanelHeading(title: "Finanzielle Insights", subtitle: "Was deine Zahlen zeigen")
             ForEach(data.insights) { insight in
-                Label(insight.text, systemImage: "lightbulb").font(.subheadline).foregroundStyle(Theme.text)
+                HStack(alignment: .top, spacing: 12) {
+                    IconTile(systemName: "lightbulb", tint: Theme.muted, size: 32)
+                    Text(insight.text).font(.subheadline).foregroundStyle(Theme.muted)
+                }
             }
         }.card()
     }
 
     private var recent: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PanelHeading(title: "Letzte Transaktionen")
+            PanelHeading(title: "Letzte Transaktionen", subtitle: "Im gewählten Zeitraum")
             ForEach(data.recent) { item in
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(item.description).foregroundStyle(Theme.text)
-                        Text([Day.display(item.date), item.category].compactMap { $0 }.joined(separator: " · "))
+                Divider().overlay(Theme.border)
+                HStack(spacing: 12) {
+                    IconTile(systemName: item.type == .income ? "banknote" : "house", tint: Theme.muted, size: 32)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.description).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                        Text([item.category, item.account].compactMap { $0 }.joined(separator: " · "))
                             .font(.caption).foregroundStyle(Theme.muted)
                     }
                     Spacer()
-                    MoneyText(text: (item.type == .income ? "+" : "−") + money(item.grossAmount),
-                              tone: item.type == .income ? .positive : .plain)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        MoneyText(text: (item.type == .income ? "+" : "−") + money(item.grossAmount),
+                                  tone: item.type == .income ? .positive : .negative).font(.subheadline.weight(.semibold))
+                        Text(Day.display(item.date)).font(.caption).foregroundStyle(Theme.muted)
+                    }
                 }.accessibilityElement(children: .combine)
             }
         }.card()
@@ -246,14 +303,22 @@ private struct DashboardContent: View {
 
     private var accounts: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PanelHeading(title: "Konten")
+            PanelHeading(title: "Konten", subtitle: "\(code) · Stand \(Day.display(data.period.end))")
             ForEach(data.accounts) { account in
-                HStack {
+                Divider().overlay(Theme.border)
+                HStack(spacing: 10) {
+                    Image(systemName: "building.columns").foregroundStyle(Theme.muted).accessibilityHidden(true)
                     Text(account.name).foregroundStyle(Theme.text)
                     Spacer()
-                    MoneyText(text: money(account.balance), tone: account.balance < 0 ? .negative : .plain)
+                    MoneyText(text: money(account.balance), tone: account.balance < 0 ? .negative : .plain).fontWeight(.semibold)
                 }.accessibilityElement(children: .combine)
             }
+            Divider().overlay(Theme.border)
+            HStack {
+                Text("Gesamt in \(code)").foregroundStyle(Theme.muted)
+                Spacer()
+                MoneyText(text: money(data.balance), tone: .plain).fontWeight(.semibold)
+            }.font(.subheadline)
         }.card()
     }
 }

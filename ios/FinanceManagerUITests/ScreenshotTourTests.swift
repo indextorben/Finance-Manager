@@ -47,7 +47,9 @@ final class ScreenshotTourTests: XCTestCase {
         dismissPasswordPrompt(app)
         settle()
         shot(app, "dashboard", style)
-        app.swipeUp(); settle(); shot(app, "dashboard-unten", style)
+        for teil in 1...5 {
+            app.swipeUp(); Thread.sleep(forTimeInterval: 1.0); shot(app, "dashboard-teil\(teil)", style)
+        }
 
         tapTab(app, "Buchungen"); settle(); shot(app, "buchungen", style)
         tapTab(app, "Erfassen"); settle(); shot(app, "erfassen", style)
