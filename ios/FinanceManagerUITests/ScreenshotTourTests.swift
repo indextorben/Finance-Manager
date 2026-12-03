@@ -44,7 +44,7 @@ final class ScreenshotTourTests: XCTestCase {
         if !angemeldet { shot(app, "login-fehlgeschlagen", style) }
         XCTAssertTrue(angemeldet, "Anmeldung fehlgeschlagen")
         guard angemeldet else { return }
-        dismissPasswordPrompt()
+        dismissPasswordPrompt(app)
         settle()
         shot(app, "dashboard", style)
         app.swipeUp(); settle(); shot(app, "dashboard-unten", style)
@@ -72,11 +72,20 @@ final class ScreenshotTourTests: XCTestCase {
     }
 
     /// Schließt die System-Abfrage „Passwort sichern?“, die nach der Anmeldung im Simulator erscheinen kann.
-    private func dismissPasswordPrompt() {
+    private func dismissPasswordPrompt(_ app: XCUIApplication) {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for title in ["Not Now", "Nicht jetzt"] {
-            let button = springboard.buttons[title]
-            if button.waitForExistence(timeout: 4) { button.tap(); return }
+        let titles = ["Not Now", "Nicht jetzt"]
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            // Je nach iOS-Version gehört die Abfrage zur App oder zur Systemoberfläche.
+            for host in [app, springboard] {
+                for title in titles where host.buttons[title].exists {
+                    host.buttons[title].tap()
+                    Thread.sleep(forTimeInterval: 1.0)
+                    return
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.5)
         }
     }
 

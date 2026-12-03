@@ -7,6 +7,8 @@
 App und UI-Test-Ziel fehlerfrei gebaut; die Bildschirmtour (hell und dunkel, alle Seiten) läuft grün – siehe
 `ios/ERGEBNIS.md` für den Stand je Seite. Gefundener Fehler: `?` in API-Adressen wurde kodiert (behoben).
 
+**Stand Scheibe vom 03.12.2026:** `npm test` grün (45/45, nach `npm ci`). Bildschirmtour: Die System-Abfrage „Passwort sichern?“ verdeckte das Dashboard-Foto; `dismissPasswordPrompt` sucht jetzt in App und Systemoberfläche bis 10 s (**ungebaut, ungeprüft** – erst der nächste CI-Lauf zeigt es). Dashboard-Karte heißt wie im Web „Gesamtvermögen“. Offen: Untertitel des Dashboards (Web: Satz zum Vermögensvergleich), Zeitraum-/Konto-Auswahl sichtbar statt im Menü, alle „ungeprüft“-Seiten in `ios/ERGEBNIS.md`.
+
 **Wie die Schleife läuft**
 
 1. Änderung pushen → Workflow startet: XcodeGen, `xcodebuild build-for-testing` (Simulator), PostgreSQL +

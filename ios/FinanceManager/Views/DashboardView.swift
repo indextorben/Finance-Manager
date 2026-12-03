@@ -112,7 +112,7 @@ private struct DashboardContent: View {
 
     private var netWorth: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("VERMÖGEN").font(.caption.weight(.semibold)).tracking(1.2).foregroundStyle(Theme.muted)
+            Text("GESAMTVERMÖGEN").font(.caption.weight(.semibold)).tracking(1.2).foregroundStyle(Theme.muted)
             MoneyText(text: money(data.balance), tone: .plain)
                 .font(.largeTitle.weight(.semibold)).minimumScaleFactor(0.6).lineLimit(1)
             HStack(spacing: 4) {
