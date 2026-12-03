@@ -17,6 +17,8 @@ struct TransactionsList: View {
 
     var body: some View {
         List {
+            PageHeader(eyebrow: "Finanzen", title: title == "Buchungen" ? "Transaktionen" : title,
+                       subtitle: title == "Buchungen" ? "Einnahmen und Ausgaben zentral verwalten." : nil).plainRow()
             Section {
                 Picker("Art", selection: $model.filter.type) {
                     Text("Alle").tag(EntryType?.none)
@@ -49,6 +51,7 @@ struct TransactionsList: View {
             }
         }
         .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: ServerTransaction.self) { item in
             TransactionDetailView(item: item) { await model.reload(using: app.apiClient) }
         }
