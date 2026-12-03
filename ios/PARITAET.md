@@ -117,3 +117,8 @@ Noch ohne Endpunkt: Rechnungen, Belege (Upload), Import, Stammdaten, Konto/Passw
 - Endpunkte gegengelesen: alle Abfragen mit `user_id`, feste Tabellenlisten statt Eingaben in SQL, Filterwerte nur als Parameter, Rollenendpunkte
   prüfen vor jeder Abfrage, Upload prüft Inhalt/Größe/Besitz. Hinweis: Wie in der Web-App kann ein angemeldetes Gerät die E-Mail-Adresse ändern
   (ohne Passwortabfrage); die Anmeldung braucht danach weiterhin das Passwort.
+
+
+## Nachtrag: Erfassen und Verlauf
+
+Beide Seiten sind auf Karten, Seitenkopf und beschriftete Felder umgestellt (CI-Lauf 47059864388, Screenshots hell/dunkel in `ios/ci-ergebnisse/shots/`). Nicht pixelgleich zur Web-App; die Web-Tabellen werden auf dem Handy als Karten gezeigt.
