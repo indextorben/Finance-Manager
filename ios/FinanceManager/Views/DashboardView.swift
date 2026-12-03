@@ -14,7 +14,9 @@ struct DashboardView: View {
                             .foregroundStyle(Theme.muted).card()
                     }
                     PageHeader(eyebrow: model.data.map { _ in "Übersicht" }, title: "Finanzübersicht",
-                               subtitle: model.data.map { "\(Day.display($0.period.start)) – \(Day.display($0.period.end)) · \($0.period.label)" })
+                               subtitle: model.data.map {
+                                   "Dein Vermögen ist gegenüber dem Vergleichszeitraum um \(Money.format(abs($0.wealthChange), code: $0.currencyCode)) \($0.wealthChange < 0 ? "gesunken" : "gestiegen")."
+                               })
                         .padding(.top, 4)
                     if let data = model.data {
                         DashboardContent(data: data) { await model.load(using: app.apiClient) }
@@ -121,7 +123,7 @@ private struct DashboardContent: View {
                     Text("(\((percent / 100).formatted(.percent.precision(.fractionLength(1)).locale(Locale(identifier: "de_DE")))))")
                         .foregroundStyle(Theme.muted)
                 }
-                Text("im Zeitraum").foregroundStyle(Theme.muted)
+                Text("gegenüber dem Vergleichszeitraum").foregroundStyle(Theme.muted)
             }
             .font(.footnote.weight(.semibold))
             Text(data.period.label).font(.caption).foregroundStyle(Theme.muted)
