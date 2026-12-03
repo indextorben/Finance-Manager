@@ -59,7 +59,12 @@ struct RecurringView: View {
             }
             Text(["Nächster Termin: " + Day.display(item.nextDate), item.account, item.category].compactMap { $0 }.joined(separator: " · "))
                 .font(.footnote).foregroundStyle(Theme.muted)
+            if item.priceTemplate == true { Badge(text: "Preisvorlage", color: Theme.accent) }
             HStack(spacing: 8) {
+                if item.active {
+                    Button { act(item, "recurring/\(item.id)/book", "POST") } label: { Label("Jetzt buchen", systemImage: "checkmark.circle") }
+                        .buttonStyle(CompactPrimaryButtonStyle())
+                }
                 Button { editing = item } label: { Label("Bearbeiten", systemImage: "pencil") }
                     .buttonStyle(OutlineButtonStyle(tint: Theme.accent))
                 Button { act(item, "recurring/\(item.id)/toggle", "POST") } label: {

@@ -138,6 +138,27 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
     await audit(req,req.userId,'recurring.toggle','recurring_transaction',req.params.id,{active:r.rows[0].active,source:'ios'});
     res.json({active:r.rows[0].active});
   }));
+  // Standardbuchung jetzt buchen (wie POST /recurring/:id/book): erzeugt die Buchung und rückt den Termin vor.
+  router.post('/recurring/:id/book',wrap(async(req,res)=>{
+    if(!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');
+    const client=await db.connect();let tx;
+    try{
+      await client.query('BEGIN');
+      const t=(await client.query("SELECT *,to_char(next_date,'YYYY-MM-DD') next_date_input FROM recurring_transactions WHERE id=$1 AND user_id=$2 FOR UPDATE",[req.params.id,req.userId])).rows[0];
+      if(!t){await client.query('ROLLBACK');return fail(res,404,'Nicht gefunden.')}
+      if(!t.active){await client.query('ROLLBACK');return fail(res,409,'Pausierte Standardbuchungen können nicht gebucht werden.')}
+      if(!req.body?.confirmDuplicate){
+        const dup=await client.query(`SELECT id,to_char(tx_date,'YYYY-MM-DD') AS date,description,gross_amount::float8 AS gross FROM transactions WHERE user_id=$1 AND NOT archived AND type=$2 AND tx_date=$3 AND lower(btrim(description))=lower(btrim($4)) AND gross_amount=$5 LIMIT 5`,[req.userId,t.type,t.next_date_input,t.description,Number(t.amount)]);
+        if(dup.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'Es gibt bereits eine gleiche Buchung.',duplicates:dup.rows})}
+      }
+      tx=(await client.query(`INSERT INTO transactions(user_id,type,tx_date,description,net_amount,tax_amount,gross_amount,account_id,category_id,scope,tax_relevant,status,payment_date) VALUES($1,$2,$3,$4,$5,0,$5,$6,$7,'private',false,'paid',$3) RETURNING id`,[req.userId,t.type,t.next_date,t.description,t.amount,t.account_id,t.category_id])).rows[0];
+      await client.query(`UPDATE recurring_transactions SET next_date=CASE frequency WHEN 'weekly' THEN next_date+7 WHEN 'quarterly' THEN (next_date+interval '3 months')::date WHEN 'yearly' THEN (next_date+interval '1 year')::date ELSE (next_date+interval '1 month')::date END WHERE id=$1`,[t.id]);
+      await client.query('COMMIT');
+    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error}
+    finally{client.release()}
+    await audit(req,req.userId,'recurring.book','transaction',tx.id,{recurring_id:req.params.id,source:'ios'});
+    res.status(201).json({id:tx.id});
+  }));
   router.delete('/recurring/:id',wrap(async(req,res)=>{
     if(!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');
     const r=await db.query('DELETE FROM recurring_transactions WHERE id=$1 AND user_id=$2 RETURNING id',[req.params.id,req.userId]);

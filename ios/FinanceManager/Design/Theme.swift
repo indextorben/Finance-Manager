@@ -124,6 +124,20 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// Kleine gefüllte Schaltfläche (`btn-primary btn-sm`).
+struct CompactPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.titleAndIcon)
+            .font(.footnote.weight(.semibold))
+            .lineLimit(1).fixedSize()
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12).padding(.vertical, 7)
+            .background(Theme.brandGradient, in: RoundedRectangle(cornerRadius: 10))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
 /// Umrandete Schaltfläche (`btn-outline-*` der Web-App).
 struct OutlineButtonStyle: ButtonStyle {
     var tint: Color = Theme.accent
