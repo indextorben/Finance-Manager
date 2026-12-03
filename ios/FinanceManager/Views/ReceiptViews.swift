@@ -24,6 +24,7 @@ struct ReceiptsView: View {
                         Text("\(Day.display(item.date)) · \(item.description)").tag(item.id)
                     }
                 }
+                .labelsHidden()
                 .pickerStyle(.menu).tint(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12).padding(.vertical, 10)
@@ -43,6 +44,11 @@ struct ReceiptsView: View {
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             if let message { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative).plainRow() }
             if isUploading { HStack { ProgressView(); Text("Wird hochgeladen …").foregroundStyle(Theme.muted) }.plainRow() }
+            if list.hasLoaded && list.items.isEmpty {
+                ContentUnavailableView("Noch keine Belege", systemImage: "paperclip",
+                                       description: Text("Lade ein Foto oder eine PDF-Datei hoch."))
+                    .plainRow()
+            }
             ForEach(list.items) { item in
                 NavigationLink { ReceiptViewer(receipt: item) } label: {
                     HStack(spacing: 12) {
@@ -59,12 +65,6 @@ struct ReceiptsView: View {
             }
         }
         .themedCards()
-        .overlay {
-            if list.hasLoaded && list.items.isEmpty {
-                ContentUnavailableView("Noch keine Belege", systemImage: "paperclip",
-                                       description: Text("Lade ein Foto oder eine PDF-Datei hoch."))
-            }
-        }
         .navigationTitle("Belege")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
