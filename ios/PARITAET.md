@@ -122,3 +122,7 @@ Noch ohne Endpunkt: Rechnungen, Belege (Upload), Import, Stammdaten, Konto/Passw
 ## Nachtrag: Erfassen und Verlauf
 
 Beide Seiten sind auf Karten, Seitenkopf und beschriftete Felder umgestellt (CI-Lauf 47059864388, Screenshots hell/dunkel in `ios/ci-ergebnisse/shots/`). Nicht pixelgleich zur Web-App; die Web-Tabellen werden auf dem Handy als Karten gezeigt.
+
+- Dashboard anpassen (PUT /api/v1/dashboard/layout, gegen echte PostgreSQL geprüft), Beleg-Zuordnung beim Upload, Fehleranzeige bei „Jetzt buchen“, Updates mit „Jetzt prüfen“ und Anleitung, „Neu“-Knöpfe unter dem Seitenkopf: umgesetzt (CI-Lauf 47069850760 grün, Screenshots in `ios/ci-ergebnisse/shots/`).
+- Bewusst anders: Web-Tabellen als Karten; Buchungsfilter mit Von/Bis statt Monat/„pro Seite“; Layout vom Handy wird einspaltig gespeichert.
+- Fehler der Web-App, nicht übernommen: „Invalid Date“ auf der Steuer-Seite, Salden als „10809.70 EUR“.
