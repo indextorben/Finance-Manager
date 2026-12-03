@@ -56,50 +56,75 @@ struct EntryView: View {
     var body: some View {
         @Bindable var draft = draft
         return NavigationStack {
-            Form {
-                Section {
-                    Picker("Art", selection: $type) {
-                        ForEach(EntryType.allCases) { Text($0.title).tag($0) }
+            ScrollView {
+                VStack(spacing: Theme.gap) {
+                    PageHeader(eyebrow: "Erfassen", title: "Neue Transaktion", subtitle: "Betrag tippen, Vorschlag wählen, speichern.")
+                    VStack(spacing: 12) {
+                        Picker("Art", selection: $type) {
+                            ForEach(EntryType.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        HStack(alignment: .firstTextBaseline) {
+                            TextField("0,00", text: $draft.amount)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .focused($focus, equals: .amount)
+                                .accessibilityLabel("Betrag in Euro")
+                            Text("€").foregroundStyle(Theme.muted).accessibilityHidden(true)
+                        }
+                        .font(.system(size: amountSize, weight: .bold, design: .rounded))
+                        .foregroundStyle(type == .income ? Theme.positive : Theme.text)
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.6)
                     }
-                    .pickerStyle(.segmented)
-                    HStack(alignment: .firstTextBaseline) {
-                        TextField("0,00", text: $draft.amount)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .focused($focus, equals: .amount)
-                            .accessibilityLabel("Betrag in Euro")
-                        Text("€").foregroundStyle(.secondary).accessibilityHidden(true)
+                    .card()
+                    VStack(alignment: .leading, spacing: 10) {
+                        fieldLabel("Beschreibung")
+                        TextField("Wofür?", text: $draft.text)
+                            .focused($focus, equals: .description)
+                            .submitLabel(.done)
+                            .fieldBox()
+                        if !suggestions.isEmpty { suggestionRow }
                     }
-                    .font(.system(size: amountSize, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                }
-                Section {
-                    TextField("Wofür?", text: $draft.text)
-                        .focused($focus, equals: .description)
-                        .submitLabel(.done)
-                    if !suggestions.isEmpty { suggestionRow }
-                }
-                Section {
-                    Picker("Kategorie", selection: $draft.categoryID) {
-                        Text("Ohne").tag(String?.none)
-                        ForEach(categories) { Text($0.name).tag(String?.some($0.id)) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
+                    VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            fieldLabel("Kategorie")
+                            Picker("Kategorie", selection: $draft.categoryID) {
+                                Text("Ohne").tag(String?.none)
+                                ForEach(categories) { Text($0.name).tag(String?.some($0.id)) }
+                            }
+                            .pickerStyle(.menu).tint(Theme.text).fieldBox()
+                        }
+                        VStack(alignment: .leading, spacing: 6) {
+                            fieldLabel("Konto")
+                            Picker("Konto", selection: selectedAccount) {
+                                Text("Ohne").tag("none")
+                                ForEach(accounts) { Text($0.name).tag($0.id) }
+                            }
+                            .pickerStyle(.menu).tint(Theme.text).fieldBox()
+                        }
+                        VStack(alignment: .leading, spacing: 6) {
+                            fieldLabel("Datum")
+                            DatePicker("Datum", selection: $date, displayedComponents: .date)
+                                .labelsHidden().fieldBox()
+                        }
                     }
-                    Picker("Konto", selection: selectedAccount) {
-                        Text("Ohne").tag("none")
-                        ForEach(accounts) { Text($0.name).tag($0.id) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
+                    if let message = error ?? model.notice {
+                        Label(message, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    DatePicker("Datum", selection: $date, displayedComponents: .date)
                 }
-                if let message = error ?? model.notice {
-                    Section { Label(message, systemImage: "wifi.exclamationmark").foregroundStyle(.secondary) }
-                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
             }
-            .listSectionSpacing(.compact)
-            .contentMargins(.top, 8, for: .scrollContent)
+            .themedScreen()
             .navigationTitle("Erfassen")
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.interactively)
-            .themedList()
             .safeAreaInset(edge: .bottom) { saveButton }
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
@@ -119,13 +144,19 @@ struct EntryView: View {
         }
     }
 
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text).font(.footnote).foregroundStyle(Theme.muted)
+    }
+
     private var suggestionRow: some View {
         ScrollView(.horizontal) {
             HStack {
                 ForEach(suggestions, id: \.self) { suggestion in
                     Button(suggestion.description) { draft.apply(suggestion, categories: categories) }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Theme.accent.opacity(0.12), in: Capsule())
+                        .foregroundStyle(Theme.accent)
                 }
             }
         }
@@ -145,9 +176,9 @@ struct EntryView: View {
         }
         .buttonStyle(PrimaryButtonStyle())
         .disabled(!canSave)
-        .padding(.horizontal)
+        .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(.bar)
+        .background(Theme.background)
     }
 
     private func save() {
@@ -169,5 +200,15 @@ struct EntryView: View {
         focus = .amount
         savedCount += 1
         Task { await model.refresh() }
+    }
+}
+
+private extension View {
+    /// Eingabefeld wie `.form-control` der Web-App: umrandet, abgerundet, volle Breite.
+    func fieldBox() -> some View {
+        self.frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12).padding(.vertical, 10)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+            .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(Theme.border, lineWidth: 1))
     }
 }
