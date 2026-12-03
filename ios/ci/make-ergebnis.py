@@ -6,13 +6,13 @@ shots = os.path.join(root, 'ci-ergebnisse', 'shots')
 status = {
  # Seite: (Web-Name, iOS-Name, Status, Anmerkung)
  'Anmeldung': (None, 'login', 'teilweise', 'Primärer Knopf im Markenverlauf'),
- 'Dashboard': ('dashboard', 'dashboard', 'teilweise', 'Kennzahlen, Cashflow; Widget-Raster der Web-App bewusst nicht übernommen'),
- 'Transaktionen': ('buchungen', 'buchungen', 'teilweise', 'Kartenzeilen statt breiter Tabelle'),
+ 'Dashboard': ('dashboard', 'dashboard', 'weitgehend angeglichen', 'Kopf, Auswahlfelder, Vermögenskarte, Kennzahlen wie Web; offen: Sparkline in der Vermögenskarte, „Dashboard anpassen“, Widget-Raster (bewusst nicht)'),
+ 'Transaktionen': ('buchungen', 'buchungen', 'weitgehend angeglichen', 'Seitenkopf wie Web; Kartenzeilen statt breiter Tabelle; Filter im Blatt statt Feldleiste'),
  'Erfassen': (None, 'erfassen', 'iOS-eigen', 'Eingabeformular, Web nutzt Modal'),
- 'Konten': ('konten', 'konten', 'teilweise', ''),
- 'Kategorien': ('kategorien', 'kategorien', 'ungeprüft', ''),
+ 'Konten': ('konten', 'konten', 'weitgehend angeglichen', 'Einzelkarten, Outline-Knopf'),
+ 'Kategorien': ('kategorien', 'kategorien', 'weitgehend angeglichen', 'Einzelkarten mit Farbbalken, Outline-Knöpfe'),
  'Wiederkehrend': ('wiederkehrend', 'wiederkehrend', 'ungeprüft', ''),
- 'Rechnungen': ('rechnungen', 'rechnungen', 'teilweise', ''),
+ 'Rechnungen': ('rechnungen', 'rechnungen', 'weitgehend angeglichen', 'Karten statt Tabelle (Web-Tabelle scrollt seitlich)'),
  'Belege': ('belege', 'belege', 'ungeprüft', ''),
  'Steuer': ('steuer', 'steuer', 'teilweise', ''),
  'Kunden': ('kunden', 'kunden', 'ungeprüft', ''),

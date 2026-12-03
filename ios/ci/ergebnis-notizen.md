@@ -16,4 +16,7 @@
   `ci/ios-ergebnisse` wurde nicht angelegt (Schreiben auf andere Zweige ist dieser Sitzung nicht erlaubt).
 
 - Erzeugt mit `python3 ios/ci/make-ergebnis.py` (Bilder müssen vorhanden sein).
-- Bekannte Abweichungen: Konten/Listen sind eine gruppierte Liste statt einzelner Karten; Web hat Hauptknöpfe („Konto hinzufügen“) im Seitenkopf, iOS in der Navigationsleiste (＋).
+- Bekannte Abweichungen: Web hat Hauptknöpfe („Konto hinzufügen“) im Seitenkopf, iOS in der Navigationsleiste (＋).
+
+- **Nicht 1:1:** „weitgehend angeglichen“ heißt: Aufbau, Farben und Abstände stimmen sichtbar überein, aber nicht pixelgenau; alle Seiten mit „ungeprüft“ sind noch nicht verglichen. Die Web-Seite zeigt auf dem Handy Desktop-Tabellen, die iOS-App Karten.
+- Letzter Stand der CI: Läufe grün, Ergebnisse werden jetzt ohne Rebase zurückgeschrieben (zuvor gingen sie durch abgebrochene Läufe verloren).

@@ -6,13 +6,13 @@ Beide Seiten zeigen dieselben **erfundenen** Demodaten (`ios/ci/seed-demo.js`).
 | Seite | Status | Web hell | iOS hell | Web dunkel | iOS dunkel | Anmerkung |
 |---|---|---|---|---|---|---|
 | Anmeldung | teilweise | – | [iOS](ios/ci-ergebnisse/shots/login-light.png) | – | – | Primärer Knopf im Markenverlauf |
-| Dashboard | teilweise | [Web](ios/ergebnis/web/dashboard-light.png) | [iOS](ios/ci-ergebnisse/shots/dashboard-light.png) | [Web](ios/ergebnis/web/dashboard-dark.png) | [iOS](ios/ci-ergebnisse/shots/dashboard-dark.png) | Kennzahlen, Cashflow; Widget-Raster der Web-App bewusst nicht übernommen |
-| Transaktionen | teilweise | [Web](ios/ergebnis/web/buchungen-light.png) | [iOS](ios/ci-ergebnisse/shots/buchungen-light.png) | [Web](ios/ergebnis/web/buchungen-dark.png) | [iOS](ios/ci-ergebnisse/shots/buchungen-dark.png) | Kartenzeilen statt breiter Tabelle |
+| Dashboard | weitgehend angeglichen | [Web](ios/ergebnis/web/dashboard-light.png) | [iOS](ios/ci-ergebnisse/shots/dashboard-light.png) | [Web](ios/ergebnis/web/dashboard-dark.png) | [iOS](ios/ci-ergebnisse/shots/dashboard-dark.png) | Kopf, Auswahlfelder, Vermögenskarte, Kennzahlen wie Web; offen: Sparkline in der Vermögenskarte, „Dashboard anpassen“, Widget-Raster (bewusst nicht) |
+| Transaktionen | weitgehend angeglichen | [Web](ios/ergebnis/web/buchungen-light.png) | [iOS](ios/ci-ergebnisse/shots/buchungen-light.png) | [Web](ios/ergebnis/web/buchungen-dark.png) | [iOS](ios/ci-ergebnisse/shots/buchungen-dark.png) | Seitenkopf wie Web; Kartenzeilen statt breiter Tabelle; Filter im Blatt statt Feldleiste |
 | Erfassen | iOS-eigen | – | [iOS](ios/ci-ergebnisse/shots/erfassen-light.png) | – | [iOS](ios/ci-ergebnisse/shots/erfassen-dark.png) | Eingabeformular, Web nutzt Modal |
-| Konten | teilweise | [Web](ios/ergebnis/web/konten-light.png) | [iOS](ios/ci-ergebnisse/shots/konten-light.png) | [Web](ios/ergebnis/web/konten-dark.png) | [iOS](ios/ci-ergebnisse/shots/konten-dark.png) |  |
-| Kategorien | ungeprüft | [Web](ios/ergebnis/web/kategorien-light.png) | [iOS](ios/ci-ergebnisse/shots/kategorien-light.png) | [Web](ios/ergebnis/web/kategorien-dark.png) | [iOS](ios/ci-ergebnisse/shots/kategorien-dark.png) |  |
+| Konten | weitgehend angeglichen | [Web](ios/ergebnis/web/konten-light.png) | [iOS](ios/ci-ergebnisse/shots/konten-light.png) | [Web](ios/ergebnis/web/konten-dark.png) | [iOS](ios/ci-ergebnisse/shots/konten-dark.png) | Einzelkarten, Outline-Knopf |
+| Kategorien | weitgehend angeglichen | [Web](ios/ergebnis/web/kategorien-light.png) | [iOS](ios/ci-ergebnisse/shots/kategorien-light.png) | [Web](ios/ergebnis/web/kategorien-dark.png) | [iOS](ios/ci-ergebnisse/shots/kategorien-dark.png) | Einzelkarten mit Farbbalken, Outline-Knöpfe |
 | Wiederkehrend | ungeprüft | [Web](ios/ergebnis/web/wiederkehrend-light.png) | [iOS](ios/ci-ergebnisse/shots/wiederkehrend-light.png) | [Web](ios/ergebnis/web/wiederkehrend-dark.png) | [iOS](ios/ci-ergebnisse/shots/wiederkehrend-dark.png) |  |
-| Rechnungen | teilweise | [Web](ios/ergebnis/web/rechnungen-light.png) | [iOS](ios/ci-ergebnisse/shots/rechnungen-light.png) | [Web](ios/ergebnis/web/rechnungen-dark.png) | [iOS](ios/ci-ergebnisse/shots/rechnungen-dark.png) |  |
+| Rechnungen | weitgehend angeglichen | [Web](ios/ergebnis/web/rechnungen-light.png) | [iOS](ios/ci-ergebnisse/shots/rechnungen-light.png) | [Web](ios/ergebnis/web/rechnungen-dark.png) | [iOS](ios/ci-ergebnisse/shots/rechnungen-dark.png) | Karten statt Tabelle (Web-Tabelle scrollt seitlich) |
 | Belege | ungeprüft | [Web](ios/ergebnis/web/belege-light.png) | [iOS](ios/ci-ergebnisse/shots/belege-light.png) | [Web](ios/ergebnis/web/belege-dark.png) | [iOS](ios/ci-ergebnisse/shots/belege-dark.png) |  |
 | Steuer | teilweise | [Web](ios/ergebnis/web/steuer-light.png) | [iOS](ios/ci-ergebnisse/shots/steuer-light.png) | [Web](ios/ergebnis/web/steuer-dark.png) | [iOS](ios/ci-ergebnisse/shots/steuer-dark.png) |  |
 | Kunden | ungeprüft | [Web](ios/ergebnis/web/kunden-light.png) | [iOS](ios/ci-ergebnisse/shots/kunden-light.png) | [Web](ios/ergebnis/web/kunden-dark.png) | [iOS](ios/ci-ergebnisse/shots/kunden-dark.png) |  |
@@ -42,4 +42,7 @@ Beide Seiten zeigen dieselben **erfundenen** Demodaten (`ios/ci/seed-demo.js`).
   `ci/ios-ergebnisse` wurde nicht angelegt (Schreiben auf andere Zweige ist dieser Sitzung nicht erlaubt).
 
 - Erzeugt mit `python3 ios/ci/make-ergebnis.py` (Bilder müssen vorhanden sein).
-- Bekannte Abweichungen: Konten/Listen sind eine gruppierte Liste statt einzelner Karten; Web hat Hauptknöpfe („Konto hinzufügen“) im Seitenkopf, iOS in der Navigationsleiste (＋).
+- Bekannte Abweichungen: Web hat Hauptknöpfe („Konto hinzufügen“) im Seitenkopf, iOS in der Navigationsleiste (＋).
+
+- **Nicht 1:1:** „weitgehend angeglichen“ heißt: Aufbau, Farben und Abstände stimmen sichtbar überein, aber nicht pixelgenau; alle Seiten mit „ungeprüft“ sind noch nicht verglichen. Die Web-Seite zeigt auf dem Handy Desktop-Tabellen, die iOS-App Karten.
+- Letzter Stand der CI: Läufe grün, Ergebnisse werden jetzt ohne Rebase zurückgeschrieben (zuvor gingen sie durch abgebrochene Läufe verloren).
