@@ -18,6 +18,7 @@ struct DashboardView: View {
                                    "Dein Vermögen ist gegenüber dem Vergleichszeitraum um \(Money.format(abs($0.wealthChange), code: $0.currencyCode)) \($0.wealthChange < 0 ? "gesunken" : "gestiegen")."
                                })
                         .padding(.top, 4)
+                    if model.data != nil { filterFields }
                     if let data = model.data {
                         DashboardContent(data: data) { await model.load(using: app.apiClient) }
                     } else if model.isLoading {
@@ -66,6 +67,40 @@ struct DashboardView: View {
                 }
             }
             .onChange(of: model.filter) { Task { await model.load(using: app.apiClient) } }
+        }
+    }
+}
+
+extension DashboardView {
+    /// Zeitraum- und Konto-Auswahl direkt unter dem Seitenkopf, wie die Felder der Web-App.
+    private var filterFields: some View {
+        HStack(alignment: .top, spacing: 10) {
+            field("Zeitraum") {
+                Picker("Zeitraum", selection: $model.filter.period) {
+                    ForEach(DashboardModel.periodKeys, id: \.self) { key in
+                        Text(model.data?.periods[key] ?? (key == "custom" ? "Benutzerdefiniert" : key)).tag(key)
+                    }
+                }
+            }
+            field("Konto") {
+                Picker("Konto", selection: $model.filter.account) {
+                    Text("Alle Konten").tag(String?.none)
+                    ForEach(model.data?.accounts ?? []) { Text($0.name).tag(String?.some($0.id)) }
+                }
+            }
+        }
+    }
+
+    private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.footnote).foregroundStyle(Theme.muted)
+            content()
+                .pickerStyle(.menu)
+                .tint(Theme.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8).padding(.vertical, 2)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(Theme.border, lineWidth: 1))
         }
     }
 }
