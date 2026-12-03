@@ -85,7 +85,7 @@ jobs:
           git add -A -f ios/ci-ergebnisse
           git diff --cached --quiet && exit 0
           git commit -qm "iOS-CI: Ergebnisse des Laufs ${{ github.run_id }} [skip ci]"
-          for i in 1 2 3; do git pull -q --rebase origin feature/ios-parity && git push -q origin HEAD:feature/ios-parity && break; sleep 5; done
+          for i in 1 2 3; do git pull -q --rebase -X theirs origin feature/ios-parity && git push -q origin HEAD:feature/ios-parity && break; sleep 5; done
 
       - uses: actions/upload-artifact@v4
         if: always()

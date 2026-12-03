@@ -1,0 +1,15 @@
+## Ehrlicher Stand
+
+- **Gebaut und gelaufen:** Die App wird in GitHub Actions (macOS, Simulator, XcodeGen) kompiliert und die
+  Bildschirmtour läuft durch. Das ist der erste echte Nachweis; vorher war nichts je kompiliert worden.
+- **Gefundener und behobener Fehler:** Dashboard und Buchungsliste bekamen 404, weil `?` in den
+  Adressen als `%3F` kodiert wurde.
+- **Noch nicht verglichen/angeglichen:** Alle Zeilen mit „ungeprüft“ wurden noch nicht gegen die
+  Web-Seite abgeglichen. „Status“ beschreibt nur meine Einschätzung auf Basis der Bilder, kein
+  Pixelvergleich.
+- **Web-App in Handybreite** ist selbst eine Desktop-Seite mit horizontalem Scrollen (Tabellen); die iOS-App
+  zeigt dieselben Daten bewusst als Karten.
+- **Schnittstelle:** gegen echte PostgreSQL 16 geprüft (lokal und in CI mit den Demodaten).
+- Nicht gemacht/blockiert: Artefakt-Download aus der Cloud-Sitzung (Proxy sperrt den Speicher), darum
+  schreibt der Lauf Logs und verkleinerte Bilder auf diesen Zweig (`ios/ci-ergebnisse/`). Ein eigener Zweig
+  `ci/ios-ergebnisse` wurde nicht angelegt (Schreiben auf andere Zweige ist dieser Sitzung nicht erlaubt).

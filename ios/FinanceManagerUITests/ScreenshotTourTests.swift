@@ -10,8 +10,8 @@ final class ScreenshotTourTests: XCTestCase {
         continueAfterFailure = true
     }
 
-    func testTourLight() throws { try tour(style: "light") }
-    func testTourDark() throws { try tour(style: "dark") }
+    func testTour1Light() throws { try tour(style: "light") }
+    func testTour2Dark() throws { try tour(style: "dark") }
 
     private func tour(style: String) throws {
         let app = XCUIApplication()
