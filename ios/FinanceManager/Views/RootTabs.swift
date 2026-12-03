@@ -60,6 +60,7 @@ struct MoreView: View {
         NavigationStack {
             List(items) { item in
                 NavigationLink { item.destination } label: { Label(item.title, systemImage: item.icon) }
+                    .cardRow()
             }
             .themedCards()
             .navigationTitle("Mehr")

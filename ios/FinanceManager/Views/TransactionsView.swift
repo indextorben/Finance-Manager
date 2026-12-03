@@ -31,7 +31,7 @@ struct TransactionsList: View {
             }
             Section {
                 ForEach(model.rows) { item in
-                    NavigationLink(value: item) { TransactionLine(item: item) }
+                    NavigationLink(value: item) { TransactionLine(item: item) }.cardRow()
                 }
                 if model.canLoadMore {
                     ProgressView().frame(maxWidth: .infinity)

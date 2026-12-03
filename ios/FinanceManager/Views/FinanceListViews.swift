@@ -18,7 +18,7 @@ struct RecurringView: View {
                     if list.items.contains(where: { !$0.active }) { SummaryChip(text: "\(list.items.filter { !$0.active }.count) pausiert") }
                 }.plainRow()
             }
-            ForEach(list.items) { item in card(item) }
+            ForEach(list.items) { item in card(item).cardRow() }
         }
         .themedCards()
         .overlay {
@@ -111,6 +111,7 @@ struct InvoicesView: View {
                 }
                 .padding(.vertical, 4)
                 .accessibilityElement(children: .combine)
+                .cardRow()
             }
         }
         .themedCards()
@@ -152,7 +153,7 @@ struct TaxView: View {
                 }
                 .padding(.vertical, 4)
                 Section {
-                    ForEach(overview.months) { month in monthCard(month, code: overview.currency ?? "EUR") }
+                    ForEach(overview.months) { month in monthCard(month, code: overview.currency ?? "EUR").cardRow() }
                 } header: { PanelHeading(title: "Umsatzsteuer / Vorsteuer") }
             }
         }

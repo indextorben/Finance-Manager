@@ -30,6 +30,7 @@ struct ReceiptsView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+                .cardRow()
             }
         }
         .themedCards()

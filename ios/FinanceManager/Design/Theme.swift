@@ -128,12 +128,25 @@ struct PrimaryButtonStyle: ButtonStyle {
 
 struct CardListStyle: ViewModifier {
     func body(content: Content) -> some View {
-        // listRowBackground wirkt nur auf Zeilen, nicht auf der Liste selbst; darum die gruppierte Liste mit
-        // abgerundeter Kartenfläche (Zeilenfarbe kommt vom System, hell/dunkel automatisch).
         content
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Theme.background)
+            .listRowSpacing(10)
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+    }
+}
+
+extension View {
+    /// Zeile als eigene abgerundete Karte (`.card` der Web-App): Hintergrund und Rand pro Zeile, ohne Trennlinie.
+    func cardRow() -> some View {
+        self.listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+            .listRowBackground(
+                RoundedRectangle(cornerRadius: Theme.cardRadius)
+                    .fill(Theme.surface)
+                    .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.border, lineWidth: 1))
+            )
     }
 }
 

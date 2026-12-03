@@ -15,7 +15,7 @@ private struct SimpleList<Item: Decodable & Sendable & Identifiable, Row: View>:
         List {
             PageHeader(eyebrow: eyebrow, title: title, subtitle: subtitle).plainRow()
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
-            ForEach(list.items) { item in row(item).accessibilityElement(children: .combine) }
+            ForEach(list.items) { item in row(item).accessibilityElement(children: .combine).cardRow() }
         }
         .themedCards()
         .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView(emptyTitle, systemImage: icon) } }
@@ -75,6 +75,7 @@ struct MasterDataView: View {
                 TwoLines(title: item.name, detail: item.detail)
                     .opacity(item.archived == true ? 0.6 : 1)
                     .accessibilityElement(children: .combine)
+                    .cardRow()
                     .swipeActions {
                         if item.archived != true {
                             Button(kind == "projects" ? "Archivieren" : "Löschen", role: .destructive) {

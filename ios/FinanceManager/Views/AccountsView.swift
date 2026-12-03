@@ -11,7 +11,7 @@ struct AccountsView: View {
             PageHeader(eyebrow: "Organisation", title: "Konten",
                        subtitle: "Bankkonten, Kreditkarten, PayPal und Bargeld mit Anfangssaldo verwalten.").plainRow()
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
-            ForEach(list.items) { account in card(account) }
+            ForEach(list.items) { account in card(account).cardRow() }
         }
         .themedCards()
         .overlay(alignment: .center) {
@@ -93,7 +93,7 @@ struct CategoriesView: View {
                     if list.items.contains(where: \.archived) { SummaryChip(text: "\(list.items.filter(\.archived).count) pausiert") }
                 }.plainRow()
             }
-            ForEach(list.items) { category in card(category) }
+            ForEach(list.items) { category in card(category).cardRow() }
         }
         .themedCards()
         .overlay {
