@@ -47,6 +47,7 @@ struct RecurringView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.description).font(.headline).foregroundStyle(Theme.text)
                     HStack(spacing: 6) {
+                        Badge(text: item.type == .income ? "Einnahme" : "Ausgabe", color: item.type == .income ? Theme.positive : Theme.negative)
                         Badge(text: item.frequencyTitle)
                         if !item.active { Badge(text: "pausiert") }
                     }
@@ -58,14 +59,17 @@ struct RecurringView: View {
             }
             Text(["Nächster Termin: " + Day.display(item.nextDate), item.account, item.category].compactMap { $0 }.joined(separator: " · "))
                 .font(.footnote).foregroundStyle(Theme.muted)
-            HStack(spacing: 16) {
-                Button("Bearbeiten") { editing = item }
-                Button(item.active ? "Pausieren" : "Fortsetzen") { act(item, "recurring/\(item.id)/toggle", "POST") }
+            HStack(spacing: 8) {
+                Button { editing = item } label: { Label("Bearbeiten", systemImage: "pencil") }
+                    .buttonStyle(OutlineButtonStyle(tint: Theme.accent))
+                Button { act(item, "recurring/\(item.id)/toggle", "POST") } label: {
+                    Label(item.active ? "Pausieren" : "Fortsetzen", systemImage: item.active ? "pause.circle" : "play.circle")
+                }
+                .buttonStyle(OutlineButtonStyle(tint: Theme.muted))
                 Spacer()
-                Button("Löschen", role: .destructive) { deleting = item }
+                Button { deleting = item } label: { Image(systemName: "trash").accessibilityLabel("Löschen") }
+                    .buttonStyle(OutlineButtonStyle(tint: Theme.negative))
             }
-            .font(.footnote.weight(.semibold))
-            .buttonStyle(.borderless)
         }
         .padding(.vertical, 6)
         .opacity(item.active ? 1 : 0.7)
@@ -146,12 +150,14 @@ struct TaxView: View {
                     HStack {
                         PanelHeading(title: "Einstellungen")
                         Spacer()
-                        Button("Bearbeiten") { editing = true }.font(.footnote.weight(.semibold))
+                        Button { editing = true } label: { Label("Bearbeiten", systemImage: "pencil") }
+                            .buttonStyle(OutlineButtonStyle(tint: Theme.accent))
                     }
                     LabeledContent("Steuerrücklage", value: overview.settings?.reservePercent.map(Self.percent) ?? "–")
                     LabeledContent("Standard-Steuersatz", value: overview.settings?.defaultTaxRate.map(Self.percent) ?? "–")
                 }
                 .padding(.vertical, 4)
+                .cardRow()
                 Section {
                     ForEach(overview.months) { month in monthCard(month, code: overview.currency ?? "EUR").cardRow() }
                 } header: { PanelHeading(title: "Umsatzsteuer / Vorsteuer") }

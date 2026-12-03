@@ -72,20 +72,26 @@ struct MasterDataView: View {
             PageHeader(eyebrow: "Stammdaten", title: title, subtitle: nil).plainRow()
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             ForEach(list.items) { item in
-                TwoLines(title: item.name, detail: item.detail)
-                    .opacity(item.archived == true ? 0.6 : 1)
-                    .accessibilityElement(children: .combine)
-                    .cardRow()
-                    .swipeActions {
-                        if item.archived != true {
-                            Button(kind == "projects" ? "Archivieren" : "Löschen", role: .destructive) {
-                                Task {
-                                    try? await app.apiClient?.write("master/\(kind)/\(item.id)", method: "DELETE")
-                                    await reload()
-                                }
-                            }
-                        }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.name).font(.headline).foregroundStyle(Theme.text)
+                    if kind != "projects" {
+                        masterLine("Firma", item.company)
+                        masterLine("E-Mail", item.email)
+                        masterLine("Telefon", item.phone)
+                    } else {
+                        masterLine("Beschreibung", item.description)
                     }
+                    if item.archived != true {
+                        Button { remove(item) } label: { Label(kind == "projects" ? "Archivieren" : "Löschen", systemImage: kind == "projects" ? "archivebox" : "trash") }
+                            .buttonStyle(OutlineButtonStyle(tint: kind == "projects" ? Theme.muted : Theme.negative))
+                            .padding(.top, 6)
+                    } else {
+                        Badge(text: "archiviert")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .opacity(item.archived == true ? 0.6 : 1)
+                .cardRow()
             }
         }
         .themedCards()
@@ -96,6 +102,17 @@ struct MasterDataView: View {
         .sheet(isPresented: $adding) { MasterFormView(kind: kind, title: title) { await reload() } }
         .refreshable { await reload() }
         .task { await reload() }
+    }
+
+    private func masterLine(_ label: String, _ value: String?) -> some View {
+        Text("\(label): \(value.flatMap { $0.isEmpty ? nil : $0 } ?? "—")").font(.subheadline).foregroundStyle(Theme.muted)
+    }
+
+    private func remove(_ item: MasterItem) {
+        Task {
+            try? await app.apiClient?.write("master/\(kind)/\(item.id)", method: "DELETE")
+            await reload()
+        }
     }
 
     private func reload() async {
@@ -115,29 +132,35 @@ struct ImportsView: View {
         List {
             PageHeader(eyebrow: nil, title: "CSV-Import",
                        subtitle: "Sicherer Basisimport mit Validierung und Duplikatprüfung.").plainRow()
-            Section {
+            VStack(alignment: .leading, spacing: 12) {
                 Text("CSV-Datei mit den Spalten date, type (income/expense), description und gross_amount; optional scope. Gleiche Buchungen werden übersprungen.")
                     .font(.footnote).foregroundStyle(Theme.muted)
-                Button { choosing = true } label: { Label("CSV-Datei wählen", systemImage: "square.and.arrow.down") }
-                    .disabled(isBusy)
+                Button { choosing = true } label: {
+                    HStack { Text("Prüfen & importieren"); if isBusy { ProgressView().tint(.white) } }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(isBusy)
             }
-            if let message { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative) }
+            .cardRow()
+            if let message { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative).plainRow() }
             if let report {
-                Section("Ergebnis") {
+                VStack(alignment: .leading, spacing: 6) {
+                    PanelHeading(title: "Ergebnis")
                     LabeledContent("Importiert", value: "\(report.imported)")
                     LabeledContent("Duplikate übersprungen", value: "\(report.duplicates)")
                     LabeledContent("Fehlerhafte Zeilen", value: "\(report.errorCount)")
                     ForEach(report.errors) { Text("Zeile \($0.row): \($0.error)").font(.footnote).foregroundStyle(Theme.negative) }
                 }
+                .cardRow()
             }
-            Section("Frühere Importe") {
-                ForEach(list.items) { item in
-                    TwoLines(title: item.filename ?? "Import", detail: [Day.display(item.created), item.status].joined(separator: " · "))
-                        .accessibilityElement(children: .combine)
-                }
+            if !list.items.isEmpty { PanelHeading(title: "Frühere Importe").plainRow() }
+            ForEach(list.items) { item in
+                TwoLines(title: item.filename ?? "Import", detail: [Day.display(item.created), item.status].joined(separator: " · "))
+                    .accessibilityElement(children: .combine)
+                    .cardRow()
             }
         }
-        .themedList()
+        .themedCards()
         .navigationTitle("CSV-Import")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
@@ -177,20 +200,30 @@ struct AccountView: View {
     var body: some View {
         List {
             PageHeader(eyebrow: nil, title: "Mein Konto", subtitle: nil).plainRow()
-            if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             if let profile {
-                Section("Profil") {
+                VStack(alignment: .leading, spacing: 10) {
+                    PanelHeading(title: "Profil")
                     LabeledContent("Name", value: profile.name)
                     LabeledContent("Benutzername", value: profile.username)
                     LabeledContent("E-Mail", value: profile.email)
                     LabeledContent("Rolle", value: profile.isAdmin ? "Administrator" : "Benutzer")
                     LabeledContent("Währung", value: profile.currency)
                     LabeledContent("Darstellung (Web)", value: profile.themeTitle)
+                    Button("Profil bearbeiten") { editing = true }
+                        .buttonStyle(PrimaryButtonStyle()).padding(.top, 6)
                 }
+                .cardRow()
+                VStack(alignment: .leading, spacing: 6) {
+                    PanelHeading(title: "Passwort ändern")
+                    Text("Aus Sicherheitsgründen nur in der Web-App.").font(.footnote).foregroundStyle(Theme.muted)
+                }
+                .cardRow()
             }
-            Section { Button("Abmelden", role: .destructive) { confirmSignOut = true } }
+            Button(role: .destructive) { confirmSignOut = true } label: { Label("Abmelden", systemImage: "rectangle.portrait.and.arrow.right") }
+                .buttonStyle(OutlineButtonStyle(tint: Theme.negative)).plainRow()
         }
-        .themedList()
+        .themedCards()
         .navigationTitle("Mein Konto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { if profile != nil { Button("Bearbeiten") { editing = true } } }
@@ -222,24 +255,42 @@ struct UpdatesView: View {
         List {
             PageHeader(eyebrow: "Administration", title: "Updates", subtitle: "Automatische Prüfung des GitHub-Repositories.").plainRow()
             InfoNote(text: "Die App prüft automatisch, installiert Updates aber nicht unbeaufsichtigt.").plainRow()
-            if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted) }
+            if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             if let status {
-                Section {
-                    LabeledContent("Status", value: status.title)
-                    if let message = status.error { Text(message).foregroundStyle(Theme.negative) }
-                    LabeledContent("Repository", value: status.repo ?? "–")
-                    LabeledContent("Zweig", value: status.branch ?? "–")
-                    LabeledContent("Installiert", value: status.currentCommit.map { String($0.prefix(7)) } ?? "unbekannt")
-                    LabeledContent("Neueste", value: status.latestCommit.map { String($0.prefix(7)) } ?? "–")
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        IconTile(systemName: "icloud.and.arrow.down", size: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Status").font(.footnote).foregroundStyle(Theme.muted)
+                            Text(status.title).font(.title3.weight(.bold))
+                                .foregroundStyle(status.error == nil ? Theme.text : Theme.negative)
+                        }
+                    }
+                    if let message = status.error {
+                        Text(message).foregroundStyle(Theme.negative).padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Theme.negative.opacity(0.12), in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                    }
+                    updateLine("Repository", status.repo ?? "–")
+                    updateLine("Branch", status.branch ?? "–")
+                    updateLine("Installierter Commit", status.currentCommit.map { String($0.prefix(7)) } ?? "unbekannt")
+                    updateLine("Neuester Commit", status.latestCommit.map { String($0.prefix(7)) } ?? "–")
                     if let message = status.latestMessage { Text(message).font(.footnote).foregroundStyle(Theme.muted) }
                 }
+                .cardRow()
             }
         }
-        .themedList()
+        .themedCards()
         .navigationTitle("Updates")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .task { await load() }
+    }
+
+    private func updateLine(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+            Text(value).font(.subheadline).foregroundStyle(Theme.muted)
+        }
     }
 
     private func load() async {
