@@ -140,8 +140,9 @@ test('Schreib-Endpunkte: 401 ohne Token, 422 bei ungültiger Eingabe, 404 bei fr
   const ID='3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b';
   const none={query:async()=>({rows:[],rowCount:0})};
   const bare=express().use('/api/v1',createApiRouter({db:none,verifyPassword:async()=>false}));
-  const calls=[['put',`transactions/${ID}`],['post','accounts'],['post',`accounts/${ID}/archive`],['post','categories'],['put',`categories/${ID}`],['post',`categories/${ID}/toggle`],['post','recurring'],['put',`recurring/${ID}`],['post',`recurring/${ID}/toggle`],['post',`recurring/${ID}/book`],['delete',`recurring/${ID}`],['put','dashboard/layout'],['post','users'],['post',`users/${ID}/toggle`]];
+  const calls=[['put',`transactions/${ID}`],['post','accounts'],['post',`accounts/${ID}/archive`],['post','categories'],['put',`categories/${ID}`],['post',`categories/${ID}/toggle`],['post','recurring'],['put',`recurring/${ID}`],['post',`recurring/${ID}/toggle`],['post',`recurring/${ID}/book`],['delete',`recurring/${ID}`],['put','dashboard/layout'],['post','users'],['post',`users/${ID}/toggle`],['post','account/password']];
   for(const [m,p] of calls)await request(bare)[m](`/api/v1/${p}`).send({}).expect(401);
+  for(const p of ['search?q=a','export/csv'])await request(bare).get(`/api/v1/${p}`).expect(401);
 
   const seen=[];
   const db={query:async(sql,params)=>{

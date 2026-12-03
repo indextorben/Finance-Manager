@@ -281,6 +281,7 @@ struct AccountView: View {
     @State private var error: String?
     @State private var confirmSignOut = false
     @State private var editing = false
+    @State private var changingPassword = false
 
     var body: some View {
         List {
@@ -301,7 +302,9 @@ struct AccountView: View {
                 .cardRow()
                 VStack(alignment: .leading, spacing: 6) {
                     PanelHeading(title: "Passwort ändern")
-                    Text("Aus Sicherheitsgründen nur in der Web-App.").font(.footnote).foregroundStyle(Theme.muted)
+                    Text("Mindestens 12 Zeichen. Das aktuelle Passwort ist nötig.").font(.footnote).foregroundStyle(Theme.muted)
+                    Button("Passwort ändern") { changingPassword = true }
+                        .buttonStyle(PrimaryButtonStyle()).padding(.top, 6)
                 }
                 .cardRow()
             }
@@ -309,6 +312,7 @@ struct AccountView: View {
                 .buttonStyle(OutlineButtonStyle(tint: Theme.negative)).plainRow()
         }
         .themedCards()
+        .sheet(isPresented: $changingPassword) { PasswordFormView() }
         .navigationTitle("Mein Konto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { if profile != nil { Button("Bearbeiten") { editing = true } } }
@@ -408,5 +412,37 @@ struct UpdatesView: View {
         defer { checking = false }
         do { status = try await client.get(refresh ? "updates?refresh=1" : "updates", as: UpdateStatus.self); error = nil }
         catch { self.error = error.localizedDescription }
+    }
+}
+
+/// „Passwort ändern“ wie das Formular der Web-App.
+struct PasswordFormView: View {
+    @Environment(AppModel.self) private var app
+    @State private var current = ""
+    @State private var new = ""
+    @State private var confirm = ""
+
+    var body: some View {
+        FormScaffold(title: "Passwort ändern",
+                     canSave: !current.isEmpty && new.count >= 12 && new == confirm, save: save) {
+            Section {
+                SecureField("Aktuelles Passwort", text: $current).textContentType(.password)
+                SecureField("Neues Passwort", text: $new).textContentType(.newPassword)
+                SecureField("Neues Passwort bestätigen", text: $confirm).textContentType(.newPassword)
+            } footer: {
+                Text(new.isEmpty || new.count >= 12 ? "Mindestens 12 Zeichen."
+                     : "Noch \(12 - new.count) Zeichen bis zum Minimum.")
+            }
+            if !confirm.isEmpty && new != confirm {
+                Section { Label("Die neuen Passwörter stimmen nicht überein.", systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative) }
+            }
+        }
+    }
+
+    private struct Payload: Encodable, Sendable { let currentPassword, newPassword: String }
+
+    private func save() async throws {
+        guard let client = app.apiClient else { throw APIError.unreachable("Nicht angemeldet.") }
+        try await client.write("account/password", method: "POST", body: Payload(currentPassword: current, newPassword: new))
     }
 }

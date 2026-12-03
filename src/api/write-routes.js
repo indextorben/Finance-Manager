@@ -313,6 +313,21 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
     res.status(204).end();
   }));
 
+  // --- Passwort ändern (wie POST /account/password der Web-App; das aktuelle Passwort ist Pflicht) ---
+  const passwordLimit=require('express-rate-limit')({windowMs:15*60_000,limit:10,standardHeaders:true,legacyHeaders:false,message:{error:'Zu viele Versuche. Bitte später erneut versuchen.'}});
+  router.post('/account/password',passwordLimit,wrap(async(req,res)=>{
+    const b=req.body??{},current=String(b.currentPassword??''),next=String(b.newPassword??'');
+    if(next.length<12||next.length>256)return fail(res,422,'Neues Passwort: mindestens 12 Zeichen.');
+    const argon2=require('argon2');
+    const row=(await db.query('SELECT password_hash FROM users WHERE id=$1',[req.userId])).rows[0];
+    let ok=false;
+    try{ok=Boolean(row)&&current.length>0&&current.length<=256&&await argon2.verify(row.password_hash,current)}catch{ok=false}
+    if(!ok)return fail(res,422,'Aktuelles Passwort ist falsch.');
+    await db.query('UPDATE users SET password_hash=$1,updated_at=now() WHERE id=$2',[await argon2.hash(next,{type:argon2.argon2id}),req.userId]);
+    await audit(req,req.userId,'account.password','user',req.userId,{source:'ios'});
+    res.status(204).end();
+  }));
+
   // --- Benutzerverwaltung (nur Administratoren, wie POST /users und /users/:id/toggle der Web-App) ---
   const adminOnly=(req,res,next)=>req.role==='ADMIN'?next():fail(res,403,'Keine Berechtigung.');
   router.post('/users',adminOnly,wrap(async(req,res)=>{
