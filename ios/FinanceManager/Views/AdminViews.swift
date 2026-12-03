@@ -57,20 +57,88 @@ struct AuditView: View {
 }
 
 struct UsersView: View {
+    @Environment(AppModel.self) private var app
+    @State private var list = RemoteList<UserInfo>(path: "users")
+    @State private var adding = false
+    @State private var message: String?
+
     var body: some View {
-        SimpleList(eyebrow: "Administration", title: "Benutzerverwaltung", emptyTitle: "Keine Benutzer", icon: "person.2",
-                   list: RemoteList<UserInfo>(path: "users")) { user in
-            VStack(alignment: .leading, spacing: 6) {
-                Text(user.name).font(.headline).foregroundStyle(Theme.text)
-                Text(user.email).font(.subheadline).foregroundStyle(Theme.muted)
-                Text("Login: " + user.username).font(.subheadline).foregroundStyle(Theme.muted)
-                HStack(spacing: 6) {
-                    Badge(text: user.role == "ADMIN" ? "Administrator" : "Benutzer", color: user.role == "ADMIN" ? Theme.accent : Theme.muted)
-                    Badge(text: user.active ? "Aktiv" : "Deaktiviert", color: user.active ? Theme.positive : Theme.negative)
+        List {
+            PageHeader(eyebrow: "Administration", title: "Benutzerverwaltung", subtitle: nil).plainRow()
+            Button { adding = true } label: { Label("Benutzer", systemImage: "plus") }
+                .buttonStyle(CompactPrimaryButtonStyle()).frame(maxWidth: .infinity, alignment: .leading).plainRow()
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
+            ForEach(list.items) { user in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(user.name).font(.headline).foregroundStyle(Theme.text)
+                    Text(user.email).font(.subheadline).foregroundStyle(Theme.muted)
+                    Text("Login: " + user.username).font(.subheadline).foregroundStyle(Theme.muted)
+                    HStack(spacing: 6) {
+                        Badge(text: user.role == "ADMIN" ? "Administrator" : "Benutzer", color: user.role == "ADMIN" ? Theme.accent : Theme.muted)
+                        Badge(text: user.active ? "Aktiv" : "Deaktiviert", color: user.active ? Theme.positive : Theme.negative)
+                    }
+                    Button { toggle(user) } label: { Label("Status ändern", systemImage: "arrow.triangle.2.circlepath") }
+                        .buttonStyle(OutlineButtonStyle(tint: Theme.muted)).padding(.top, 4)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardRow()
+            }
+        }
+        .themedCards()
+        .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Benutzer", systemImage: "person.2") } }
+        .navigationTitle("Benutzerverwaltung")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button("Benutzer anlegen", systemImage: "plus") { adding = true } }
+        .sheet(isPresented: $adding) { UserFormView { await list.load(using: app.apiClient) } }
+        .alert("Benutzerverwaltung", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(message ?? "") }
+        .refreshable { await list.load(using: app.apiClient) }
+        .task { await list.load(using: app.apiClient) }
+    }
+
+    private func toggle(_ user: UserInfo) {
+        Task {
+            do { try await app.apiClient?.write("users/\(user.id)/toggle", method: "POST") }
+            catch { message = error.localizedDescription }
+            await list.load(using: app.apiClient)
+        }
+    }
+}
+
+/// „Benutzer erstellen“ wie das Modal der Web-App.
+struct UserFormView: View {
+    @Environment(AppModel.self) private var app
+    let onSaved: () async -> Void
+    @State private var name = ""
+    @State private var username = ""
+    @State private var email = ""
+    @State private var password = ""
+    @State private var role = "USER"
+
+    var body: some View {
+        FormScaffold(title: "Benutzer erstellen",
+                     canSave: !name.isEmpty && !username.isEmpty && email.contains("@") && password.count >= 12, save: save) {
+            Section {
+                TextField("Name", text: $name)
+                TextField("Benutzername", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("E-Mail", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                SecureField("Initialpasswort (mind. 12 Zeichen)", text: $password)
+                Picker("Rolle", selection: $role) {
+                    Text("Benutzer").tag("USER")
+                    Text("Administrator").tag("ADMIN")
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private struct Payload: Encodable, Sendable { let name, username, email, password, role: String }
+
+    private func save() async throws {
+        guard let client = app.apiClient else { throw APIError.unreachable("Nicht angemeldet.") }
+        try await client.write("users", method: "POST",
+                               body: Payload(name: name, username: username, email: email, password: password, role: role))
+        await onSaved()
     }
 }
 

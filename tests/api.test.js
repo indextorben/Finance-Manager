@@ -140,7 +140,7 @@ test('Schreib-Endpunkte: 401 ohne Token, 422 bei ungültiger Eingabe, 404 bei fr
   const ID='3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b';
   const none={query:async()=>({rows:[],rowCount:0})};
   const bare=express().use('/api/v1',createApiRouter({db:none,verifyPassword:async()=>false}));
-  const calls=[['put',`transactions/${ID}`],['post','accounts'],['post',`accounts/${ID}/archive`],['post','categories'],['put',`categories/${ID}`],['post',`categories/${ID}/toggle`],['post','recurring'],['put',`recurring/${ID}`],['post',`recurring/${ID}/toggle`],['post',`recurring/${ID}/book`],['delete',`recurring/${ID}`],['put','dashboard/layout']];
+  const calls=[['put',`transactions/${ID}`],['post','accounts'],['post',`accounts/${ID}/archive`],['post','categories'],['put',`categories/${ID}`],['post',`categories/${ID}/toggle`],['post','recurring'],['put',`recurring/${ID}`],['post',`recurring/${ID}/toggle`],['post',`recurring/${ID}/book`],['delete',`recurring/${ID}`],['put','dashboard/layout'],['post','users'],['post',`users/${ID}/toggle`]];
   for(const [m,p] of calls)await request(bare)[m](`/api/v1/${p}`).send({}).expect(401);
 
   const seen=[];
@@ -331,4 +331,18 @@ test('Dashboard-Layout: ungültig wird abgelehnt, gültig wird für den Benutzer
   assert.equal(ok.body.layout.find(w=>w.id==='recent').visible,false);
   assert.ok(ok.body.layout.length>1);
   assert.ok(calls.some(c=>/dashboard_layouts/.test(c.sql)&&c.params[0]==='u1'));
+});
+
+test('Benutzerverwaltung: nur Administratoren, eigenes Konto nicht deaktivierbar, Eingaben geprüft',async()=>{
+  const make=role=>{
+    const db={query:async()=>({rows:[{id:'3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b',user_id:'3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b',role,currency:'EUR'}],rowCount:1})};
+    return express().use(express.json()).use('/api/v1',createApiRouter({db,verifyPassword:async()=>false,loadDashboard:async()=>({})}));
+  };
+  const user=make('USER'),admin=make('ADMIN');
+  await request(user).post('/api/v1/users').set('Authorization','Bearer t').send({}).expect(403);
+  await request(user).post('/api/v1/users/3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b/toggle').set('Authorization','Bearer t').expect(403);
+  await request(admin).post('/api/v1/users').set('Authorization','Bearer t').send({name:'A',username:'a b',email:'a@example.invalid',password:'x'.repeat(12)}).expect(422);
+  await request(admin).post('/api/v1/users').set('Authorization','Bearer t').send({name:'A',username:'ab',email:'kaputt',password:'x'.repeat(12)}).expect(422);
+  await request(admin).post('/api/v1/users').set('Authorization','Bearer t').send({name:'A',username:'ab',email:'a@example.invalid',password:'kurz'}).expect(422);
+  await request(admin).post('/api/v1/users/3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b/toggle').set('Authorization','Bearer t').expect(409);
 });
