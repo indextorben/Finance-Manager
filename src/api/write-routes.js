@@ -5,7 +5,7 @@ const express=require('express');
 const multer=require('multer');
 const {parseAmount,parseOptionalAmount}=require('../utils/amount');
 const {isUuid}=require('./validate');
-const {validDate}=require('../services/dashboard-finance');
+const {validDate,normalizeLayout}=require('../services/dashboard-finance');
 
 const STATUSES=['paid','open','overdue','draft','cancelled'];
 const FREQUENCIES=['weekly','monthly','quarterly','yearly'];
@@ -311,6 +311,14 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
     await db.query('INSERT INTO tax_settings(user_id,reserve_percent,default_tax_rate) VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET reserve_percent=EXCLUDED.reserve_percent,default_tax_rate=EXCLUDED.default_tax_rate,updated_at=now()',[req.userId,reserve,rate]);
     await audit(req,req.userId,'tax.settings','tax_settings',null,{source:'ios'});
     res.status(204).end();
+  }));
+
+  // --- Dashboard-Layout speichern (wie POST /api/dashboard/layout der Web-App); leere Liste = Standard ---
+  router.put('/dashboard/layout',wrap(async(req,res)=>{
+    const layout=normalizeLayout(req.body?.layout);
+    if(!layout)return fail(res,422,'Das Dashboard-Layout ist ungültig.');
+    await db.query('INSERT INTO dashboard_layouts(user_id,layout) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET layout=EXCLUDED.layout,updated_at=now()',[req.userId,JSON.stringify(layout)]);
+    res.json({ok:true,layout});
   }));
 
   // --- Beleg einer eigenen Buchung zuordnen (oder lösen mit transactionId: null) ---

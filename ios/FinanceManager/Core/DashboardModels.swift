@@ -33,6 +33,14 @@ struct DashboardData: Decodable, Sendable {
         let share: Double
         var id: String { name }
     }
+    /// Ein Bereich des Dashboards (Reihenfolge und Sichtbarkeit wie in der Web-App gespeichert).
+    struct Widget: Decodable, Identifiable, Sendable, Equatable {
+        let id: String
+        let title: String
+        var visible: Bool
+        let x: Int?
+        let y: Int?
+    }
     struct Comparison: Decodable, Sendable {
         let text: String
         let tone: String
@@ -126,6 +134,7 @@ struct DashboardData: Decodable, Sendable {
     let recent: [Recent]
     let accounts: [AccountBalance]
     let periods: [String: String]
+    let layout: [Widget]?
     let currencies: [String]
 }
 
@@ -153,5 +162,20 @@ extension Money {
     /// Darstellung einer Zahl vom Server in der Währung des Dashboards.
     static func format(_ value: Double, code: String) -> String {
         value.formatted(.currency(code: code).locale(Locale(identifier: "de_DE")))
+    }
+}
+
+extension DashboardData {
+    /// Sichtbare Bereiche in der Reihenfolge des gespeicherten Layouts (oben nach unten, links nach rechts).
+    static let defaultWidgets: [Widget] = [
+        ("finance", "Cashflow"), ("categories", "Ausgaben"), ("status", "Monatsstatus"), ("forecast", "Prognose Monatsende"),
+        ("upcoming", "Kommende Zahlungen"), ("recent", "Letzte Transaktionen"), ("insights", "Finanzielle Insights"), ("accounts", "Konten"),
+    ].map { Widget(id: $0.0, title: $0.1, visible: true, x: nil, y: nil) }
+
+    var orderedWidgets: [Widget] {
+        guard let layout, !layout.isEmpty else { return Self.defaultWidgets }
+        return layout.enumerated().sorted {
+            ($0.element.y ?? 0, $0.element.x ?? 0, $0.offset) < ($1.element.y ?? 0, $1.element.x ?? 0, $1.offset)
+        }.map(\.element)
     }
 }

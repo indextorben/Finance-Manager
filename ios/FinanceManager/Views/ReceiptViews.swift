@@ -11,11 +11,24 @@ struct ReceiptsView: View {
     @State private var importing = false
     @State private var message: String?
     @State private var isUploading = false
+    @State private var assignTo = ""
 
     var body: some View {
         List {
             PageHeader(eyebrow: nil, title: "Belege & Dokumente", subtitle: "PDF, JPG und PNG, geschützt über authentifizierte Auslieferung.").plainRow()
-            VStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Zuordnung").font(.footnote).foregroundStyle(Theme.muted)
+                Picker("Zuordnung", selection: $assignTo) {
+                    Text("Keine Zuordnung").tag("")
+                    ForEach(app.data?.recent ?? []) { item in
+                        Text("\(Day.display(item.date)) · \(item.description)").tag(item.id)
+                    }
+                }
+                .pickerStyle(.menu).tint(Theme.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(Theme.border, lineWidth: 1))
                 PhotosPicker(selection: $photo, matching: .images) {
                     Label("Foto auswählen", systemImage: "photo")
                         .font(.body).foregroundStyle(Theme.text)
@@ -97,7 +110,7 @@ struct ReceiptsView: View {
         message = nil
         defer { isUploading = false }
         do {
-            try await client.upload("receipts", file: data, filename: name, mimeType: mime)
+            try await client.upload("receipts", file: data, filename: name, mimeType: mime, transactionId: assignTo.isEmpty ? nil : assignTo)
             await list.load(using: app.apiClient)
         } catch {
             message = error.localizedDescription

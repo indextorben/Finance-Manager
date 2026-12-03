@@ -140,7 +140,7 @@ test('Schreib-Endpunkte: 401 ohne Token, 422 bei ungültiger Eingabe, 404 bei fr
   const ID='3f2b8c1e-5a4d-4e7f-9b21-0c8d6e5f4a3b';
   const none={query:async()=>({rows:[],rowCount:0})};
   const bare=express().use('/api/v1',createApiRouter({db:none,verifyPassword:async()=>false}));
-  const calls=[['put',`transactions/${ID}`],['post','accounts'],['post',`accounts/${ID}/archive`],['post','categories'],['put',`categories/${ID}`],['post',`categories/${ID}/toggle`],['post','recurring'],['put',`recurring/${ID}`],['post',`recurring/${ID}/toggle`],['post',`recurring/${ID}/book`],['delete',`recurring/${ID}`]];
+  const calls=[['put',`transactions/${ID}`],['post','accounts'],['post',`accounts/${ID}/archive`],['post','categories'],['put',`categories/${ID}`],['post',`categories/${ID}/toggle`],['post','recurring'],['put',`recurring/${ID}`],['post',`recurring/${ID}/toggle`],['post',`recurring/${ID}/book`],['delete',`recurring/${ID}`],['put','dashboard/layout']];
   for(const [m,p] of calls)await request(bare)[m](`/api/v1/${p}`).send({}).expect(401);
 
   const seen=[];
@@ -320,4 +320,15 @@ test('Steuer-Einstellungen und Beleg-Zuordnung: 401, 422, 404 bei fremden Daten'
   await request(app).put(`/api/v1/receipts/${ID}/transaction`).set(...h).send({transactionId:'kaputt'}).expect(422);
   await request(app).put(`/api/v1/receipts/${ID}/transaction`).set(...h).send({transactionId:ID}).expect(404);
   assert.deepEqual(seen.at(-1).params,[ID,ID,'u1']);
+});
+
+test('Dashboard-Layout: ungültig wird abgelehnt, gültig wird für den Benutzer gespeichert',async()=>{
+  const calls=[];
+  const db={query:async(sql,params)=>{calls.push({sql,params});return{rows:[{id:'u1',user_id:'u1',role:'USER',currency:'EUR'}],rowCount:1}}};
+  const app=express().use(express.json()).use('/api/v1',createApiRouter({db,verifyPassword:async()=>false,loadDashboard:async()=>({})}));
+  await request(app).put('/api/v1/dashboard/layout').set('Authorization','Bearer t').send({layout:[{id:'nope'}]}).expect(422);
+  const ok=await request(app).put('/api/v1/dashboard/layout').set('Authorization','Bearer t').send({layout:[{id:'recent',x:0,y:0,visible:false}]}).expect(200);
+  assert.equal(ok.body.layout.find(w=>w.id==='recent').visible,false);
+  assert.ok(ok.body.layout.length>1);
+  assert.ok(calls.some(c=>/dashboard_layouts/.test(c.sql)&&c.params[0]==='u1'));
 });

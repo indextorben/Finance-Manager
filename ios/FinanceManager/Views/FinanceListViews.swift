@@ -6,6 +6,7 @@ struct RecurringView: View {
     @State private var editing: RecurringInfo?
     @State private var adding = false
     @State private var deleting: RecurringInfo?
+    @State private var actionMessage: String?
 
     var body: some View {
         List {
@@ -36,6 +37,9 @@ struct RecurringView: View {
                             titleVisibility: .visible) {
             Button("Löschen", role: .destructive) { if let item = deleting { act(item, "recurring/\(item.id)", "DELETE") } }
         } message: { Text("Bereits erzeugte Buchungen bleiben erhalten.") }
+        .alert("Standardbuchung", isPresented: Binding(get: { actionMessage != nil }, set: { if !$0 { actionMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(actionMessage ?? "") }
         .refreshable { await list.load(using: app.apiClient) }
         .task { await list.load(using: app.apiClient) }
     }
@@ -82,7 +86,12 @@ struct RecurringView: View {
 
     private func act(_ item: RecurringInfo, _ path: String, _ method: String) {
         Task {
-            try? await app.apiClient?.write(path, method: method)
+            do {
+                try await app.apiClient?.write(path, method: method)
+                if path.hasSuffix("/book") { actionMessage = "Die Standardbuchung wurde gebucht." }
+            } catch {
+                actionMessage = error.localizedDescription
+            }
             await list.load(using: app.apiClient)
         }
     }

@@ -5,6 +5,7 @@ import Charts
 struct DashboardView: View {
     @Environment(AppModel.self) private var app
     @State private var model = DashboardModel()
+    @State private var customizing = false
 
     var body: some View {
         NavigationStack {
@@ -21,8 +22,13 @@ struct DashboardView: View {
                         .padding(.top, 4)
                     if let d = model.data {
                         filterFields
-                        Label("\(Day.display(d.period.start)) – \(Day.display(d.period.end))", systemImage: "calendar")
-                            .font(.footnote).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
+                        HStack {
+                            Label("\(Day.display(d.period.start)) – \(Day.display(d.period.end))", systemImage: "calendar")
+                                .font(.footnote).foregroundStyle(Theme.muted)
+                            Spacer()
+                            Button { customizing = true } label: { Label("Dashboard anpassen", systemImage: "slider.horizontal.3") }
+                                .buttonStyle(OutlineButtonStyle(tint: Theme.muted))
+                        }
                     }
                     if let data = model.data {
                         DashboardContent(data: data) { await model.load(using: app.apiClient) }
@@ -72,6 +78,11 @@ struct DashboardView: View {
                 }
             }
             .onChange(of: model.filter) { Task { await model.load(using: app.apiClient) } }
+            .sheet(isPresented: $customizing) {
+                if let data = model.data {
+                    DashboardLayoutSheet(widgets: data.orderedWidgets) { await model.load(using: app.apiClient) }
+                }
+            }
         }
     }
 }
@@ -136,22 +147,29 @@ private struct DashboardContent: View {
                     comparison: data.comparisons.savings, icon: "chart.pie")
         }
         receivablesCard
-        CashflowChart(buckets: data.series.current, code: code)
-        CategoryChart(categories: data.categories, code: code)
     }
 
     @ViewBuilder private var bottom: some View {
-        BudgetCard(budget: data.monthlyBudget, code: code) { editBudget = true }
-        if data.forecast.available { forecast }
-        if !data.upcoming.isEmpty { upcoming }
-        if !data.recent.isEmpty { recent }
-        if !data.insights.isEmpty { insights }
-        if !data.accounts.isEmpty { accounts }
+        ForEach(data.orderedWidgets.filter(\.visible)) { widget in widgetView(widget.id) }
         DisclosureGroup("So werden deine Finanzdaten berechnet") {
             Text("Es zählen bezahlte Buchungen im gewählten Zeitraum sowie die Anfangssalden deiner Konten. Offene Beträge und Prognosen fließen nicht in das Vermögen ein.")
                 .font(.footnote).foregroundStyle(Theme.muted).padding(.top, 6)
         }
         .font(.footnote).foregroundStyle(Theme.muted).tint(Theme.muted)
+    }
+
+    @ViewBuilder private func widgetView(_ id: String) -> some View {
+        switch id {
+        case "finance": CashflowChart(buckets: data.series.current, code: code)
+        case "categories": CategoryChart(categories: data.categories, code: code)
+        case "status": BudgetCard(budget: data.monthlyBudget, code: code) { editBudget = true }
+        case "forecast": if data.forecast.available { forecast }
+        case "upcoming": if !data.upcoming.isEmpty { upcoming }
+        case "recent": if !data.recent.isEmpty { recent }
+        case "insights": if !data.insights.isEmpty { insights }
+        case "accounts": if !data.accounts.isEmpty { accounts }
+        default: EmptyView()
+        }
     }
 
     private var budgetSheet: some View {
@@ -320,5 +338,56 @@ private struct DashboardContent: View {
                 MoneyText(text: money(data.balance), tone: .plain).fontWeight(.semibold)
             }.font(.subheadline)
         }.card()
+    }
+}
+
+/// „Dashboard anpassen“: Bereiche ein- und ausblenden und sortieren, serverseitig gespeichert wie in der Web-App.
+struct DashboardLayoutSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State var widgets: [DashboardData.Widget]
+    let onSaved: () async -> Void
+    @State private var error: String?
+    @State private var saving = false
+
+    init(widgets: [DashboardData.Widget], onSaved: @escaping () async -> Void) {
+        _widgets = State(initialValue: widgets)
+        self.onSaved = onSaved
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                PanelHeading(title: "Dein Dashboard", subtitle: "Bereiche einblenden und über den Griff sortieren.").plainRow()
+                ForEach($widgets) { $widget in
+                    Toggle(widget.title, isOn: $widget.visible).tint(Theme.accent).foregroundStyle(Theme.text).cardRow()
+                }
+                .onMove { widgets.move(fromOffsets: $0, toOffset: $1) }
+                if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative).plainRow() }
+                VStack(spacing: 10) {
+                    Button { Task { await save(reset: false) } } label: { Text("Layout speichern") }
+                        .buttonStyle(PrimaryButtonStyle()).disabled(saving)
+                    Button { Task { await save(reset: true) } } label: { Text("Standard wiederherstellen") }
+                        .buttonStyle(OutlineButtonStyle(tint: Theme.muted)).disabled(saving)
+                }
+                .plainRow()
+            }
+            .themedCards()
+            .environment(\.editMode, .constant(.active))
+            .navigationTitle("Dashboard anpassen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Schließen") { dismiss() } }
+        }
+    }
+
+    private func save(reset: Bool) async {
+        saving = true
+        defer { saving = false }
+        do {
+            try await app.apiClient?.write("dashboard/layout", method: "PUT",
+                                           body: DashboardLayoutPayload(widgets: reset ? [] : widgets))
+            await onSaved()
+            dismiss()
+        } catch { self.error = error.localizedDescription }
     }
 }
