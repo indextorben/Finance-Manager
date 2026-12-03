@@ -111,6 +111,8 @@ struct DashboardData: Decodable, Sendable {
     let totals: Totals
     let balance: Double
     let wealthChange: Double
+    let reserve: Double?
+    let available: Double?
     let wealthPercent: Double?
     let cashflow: Double
     let savingsRate: Double?

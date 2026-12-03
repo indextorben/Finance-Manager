@@ -124,6 +124,19 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// Umrandete Schaltfläche (`btn-outline-*` der Web-App).
+struct OutlineButtonStyle: ButtonStyle {
+    var tint: Color = Theme.accent
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(tint, lineWidth: 1))
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
 // MARK: - Kartenlisten und Badges
 
 struct CardListStyle: ViewModifier {

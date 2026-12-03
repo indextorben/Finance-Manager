@@ -57,6 +57,7 @@ struct AccountsView: View {
                 if !account.archived {
                     Spacer()
                     Button { archive(account) } label: { Label("Archivieren", systemImage: "archivebox") }
+                        .buttonStyle(OutlineButtonStyle(tint: Theme.muted))
                 }
             }
             .font(.footnote.weight(.semibold))
@@ -123,13 +124,15 @@ struct CategoriesView: View {
                     Text("· \(category.uses) Buchungen").font(.caption).foregroundStyle(Theme.muted)
                 }
                 .accessibilityElement(children: .combine)
-                HStack {
-                    Button("Bearbeiten") { editing = category }
-                    Button(category.archived ? "Aktivieren" : "Pausieren") { toggle(category) }
+                HStack(spacing: 8) {
+                    Button { editing = category } label: { Label("Bearbeiten", systemImage: "pencil") }
+                        .buttonStyle(OutlineButtonStyle(tint: Theme.accent))
+                    Button { toggle(category) } label: {
+                        Label(category.archived ? "Aktivieren" : "Pausieren", systemImage: category.archived ? "play.circle" : "pause.circle")
+                    }
+                    .buttonStyle(OutlineButtonStyle(tint: Theme.muted))
                 }
-                .font(.footnote.weight(.semibold))
-                .buttonStyle(.borderless)
-                .padding(.top, 2)
+                .padding(.top, 4)
             }
             Spacer(minLength: 0)
             if category.archived { Badge(text: "pausiert") }

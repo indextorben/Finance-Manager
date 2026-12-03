@@ -148,20 +148,35 @@ private struct DashboardContent: View {
     }
 
     private var netWorth: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("GESAMTVERMÖGEN").font(.caption.weight(.semibold)).tracking(1.2).foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("GESAMTVERMÖGEN").font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(Theme.muted)
             MoneyText(text: money(data.balance), tone: .plain)
-                .font(.largeTitle.weight(.semibold)).minimumScaleFactor(0.6).lineLimit(1)
+                .font(.system(size: 44, weight: .bold)).minimumScaleFactor(0.6).lineLimit(1)
             HStack(spacing: 4) {
+                Image(systemName: data.wealthChange < 0 ? "arrow.down.right" : "arrow.up.right")
                 MoneyText(text: money(data.wealthChange), tone: data.wealthChange < 0 ? .negative : .positive)
                 if let percent = data.wealthPercent {
                     Text("(\((percent / 100).formatted(.percent.precision(.fractionLength(1)).locale(Locale(identifier: "de_DE")))))")
                         .foregroundStyle(Theme.muted)
                 }
-                Text("gegenüber dem Vergleichszeitraum").foregroundStyle(Theme.muted)
             }
-            .font(.footnote.weight(.semibold))
-            Text(data.period.label).font(.caption).foregroundStyle(Theme.muted)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(data.wealthChange < 0 ? Theme.negative : Theme.positive)
+            Text("gegenüber dem Vergleichszeitraum").font(.footnote).foregroundStyle(Theme.muted)
+            Divider().overlay(Theme.border).padding(.top, 4)
+            HStack {
+                Text("Verfügbar nach Rücklage").foregroundStyle(Theme.muted)
+                Spacer()
+                MoneyText(text: money(data.available ?? data.balance), tone: .plain).fontWeight(.semibold)
+            }
+            .font(.subheadline)
+            HStack {
+                Text("Steuerrücklage · geschätzt").foregroundStyle(Theme.muted)
+                Spacer()
+                MoneyText(text: money(data.reserve ?? 0), tone: .plain).fontWeight(.semibold)
+            }
+            .font(.subheadline)
+            Text("Inklusive Anfangssalden · \(data.period.label)").font(.caption).foregroundStyle(Theme.muted)
         }
         .card()
         .accessibilityElement(children: .combine)
