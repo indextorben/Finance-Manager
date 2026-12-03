@@ -66,6 +66,44 @@ final class ScreenshotTourTests: XCTestCase {
             cell.tap(); settle(); shot(app, page.lowercased(), style)
         }
         tapTab(app, "Mehr"); settle(); shot(app, "mehr", style)
+
+        // Blätter und Zusatzansichten, die der Rundgang sonst nicht öffnet.
+        tapTab(app, "Übersicht"); settle()
+        sheet(app, style, "Dashboard anpassen", name: "blatt-dashboard-anpassen")
+        tapTab(app, "Buchungen"); settle()
+        sheet(app, style, "Filter", name: "blatt-buchungen-filter")
+        sheet(app, style, "Exportieren", name: "menue-buchungen-export")
+        morePage(app, style, "Benutzer", then: "Benutzer", name: "blatt-benutzer-anlegen")
+        morePage(app, style, "Konto", then: "Passwort ändern", name: "blatt-passwort")
+        morePage(app, style, "Konto", then: "Profil bearbeiten", name: "blatt-profil")
+        morePage(app, style, "Belege", then: nil, name: "belege-leer")
+        morePage(app, style, "Suche", then: nil, name: "suche", search: "Gehalt")
+    }
+
+    /// Tippt einen Knopf der aktuellen Seite, fotografiert das Blatt und schließt es wieder.
+    private func sheet(_ app: XCUIApplication, _ style: String, _ label: String, name: String) {
+        let button = app.buttons[label].firstMatch
+        guard button.waitForExistence(timeout: 3) else { shot(app, "fehlt-\(name)", style); return }
+        button.tap(); settle(); shot(app, name, style)
+        for title in ["Abbrechen", "Schließen"] where app.buttons[title].exists { app.buttons[title].tap(); settle(); return }
+        app.swipeDown(velocity: .fast); settle()
+        if app.buttons["Abbrechen"].exists { app.buttons["Abbrechen"].tap() }
+    }
+
+    private func morePage(_ app: XCUIApplication, _ style: String, _ page: String, then label: String?, name: String, search: String? = nil) {
+        tapTab(app, "Mehr")
+        let cell = app.buttons[page].exists ? app.buttons[page] : app.staticTexts[page]
+        var tries = 0
+        while !cell.exists && tries < 4 { app.swipeUp(); tries += 1 }
+        guard cell.waitForExistence(timeout: 3) else { shot(app, "fehlt-\(name)", style); return }
+        cell.tap(); settle()
+        if let search {
+            let field = app.searchFields.firstMatch
+            if field.waitForExistence(timeout: 3) { field.tap(); field.typeText(search); settle() }
+            shot(app, name, style)
+            return
+        }
+        if let label { sheet(app, style, label, name: name) } else { shot(app, name, style) }
     }
 
     /// Tippt per Koordinate; das normale `tap()` scheitert in der Reiterleiste gelegentlich am Scroll-zu-sichtbar.
