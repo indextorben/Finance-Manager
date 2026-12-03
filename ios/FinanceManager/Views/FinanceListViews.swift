@@ -6,6 +6,7 @@ struct RecurringView: View {
     @State private var editing: RecurringInfo?
     @State private var adding = false
     @State private var deleting: RecurringInfo?
+    @State private var actionMessage: String?
 
     var body: some View {
         List {
@@ -36,6 +37,9 @@ struct RecurringView: View {
                             titleVisibility: .visible) {
             Button("Löschen", role: .destructive) { if let item = deleting { act(item, "recurring/\(item.id)", "DELETE") } }
         } message: { Text("Bereits erzeugte Buchungen bleiben erhalten.") }
+        .alert("Standardbuchung", isPresented: Binding(get: { actionMessage != nil }, set: { if !$0 { actionMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(actionMessage ?? "") }
         .refreshable { await list.load(using: app.apiClient) }
         .task { await list.load(using: app.apiClient) }
     }
@@ -60,20 +64,23 @@ struct RecurringView: View {
             Text(["Nächster Termin: " + Day.display(item.nextDate), item.account, item.category].compactMap { $0 }.joined(separator: " · "))
                 .font(.footnote).foregroundStyle(Theme.muted)
             if item.priceTemplate == true { Badge(text: "Preisvorlage", color: Theme.accent) }
-            HStack(spacing: 8) {
-                if item.active {
-                    Button { act(item, "recurring/\(item.id)/book", "POST") } label: { Label("Jetzt buchen", systemImage: "checkmark.circle") }
-                        .buttonStyle(CompactPrimaryButtonStyle())
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    if item.active {
+                        Button { act(item, "recurring/\(item.id)/book", "POST") } label: { Label("Jetzt buchen", systemImage: "checkmark.circle") }
+                            .buttonStyle(CompactPrimaryButtonStyle())
+                    }
+                    Button { editing = item } label: { Label("Bearbeiten", systemImage: "pencil") }
+                        .buttonStyle(OutlineButtonStyle(tint: Theme.accent))
                 }
-                Button { editing = item } label: { Label("Bearbeiten", systemImage: "pencil") }
-                    .buttonStyle(OutlineButtonStyle(tint: Theme.accent))
-                Button { act(item, "recurring/\(item.id)/toggle", "POST") } label: {
-                    Label(item.active ? "Pausieren" : "Fortsetzen", systemImage: item.active ? "pause.circle" : "play.circle")
+                HStack(spacing: 8) {
+                    Button { act(item, "recurring/\(item.id)/toggle", "POST") } label: {
+                        Label(item.active ? "Pausieren" : "Fortsetzen", systemImage: item.active ? "pause.circle" : "play.circle")
+                    }
+                    .buttonStyle(OutlineButtonStyle(tint: Theme.muted))
+                    Button { deleting = item } label: { Image(systemName: "trash").accessibilityLabel("Löschen") }
+                        .buttonStyle(OutlineButtonStyle(tint: Theme.negative))
                 }
-                .buttonStyle(OutlineButtonStyle(tint: Theme.muted))
-                Spacer()
-                Button { deleting = item } label: { Image(systemName: "trash").accessibilityLabel("Löschen") }
-                    .buttonStyle(OutlineButtonStyle(tint: Theme.negative))
             }
         }
         .padding(.vertical, 6)
@@ -82,7 +89,12 @@ struct RecurringView: View {
 
     private func act(_ item: RecurringInfo, _ path: String, _ method: String) {
         Task {
-            try? await app.apiClient?.write(path, method: method)
+            do {
+                try await app.apiClient?.write(path, method: method)
+                if path.hasSuffix("/book") { actionMessage = "Die Standardbuchung wurde gebucht." }
+            } catch {
+                actionMessage = error.localizedDescription
+            }
             await list.load(using: app.apiClient)
         }
     }
@@ -96,6 +108,8 @@ struct InvoicesView: View {
     var body: some View {
         List {
             PageHeader(eyebrow: nil, title: "Rechnungen", subtitle: "Rechnungsstatus und Forderungen verwalten.").plainRow()
+            Button { adding = true } label: { Label("Rechnung", systemImage: "plus") }
+                .buttonStyle(CompactPrimaryButtonStyle()).frame(maxWidth: .infinity, alignment: .leading).plainRow()
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             ForEach(list.items) { item in
                 VStack(alignment: .leading, spacing: 8) {

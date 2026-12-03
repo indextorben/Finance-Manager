@@ -78,9 +78,12 @@ struct APIClient: Sendable {
     }
 
     /// Lädt eine Datei (Beleg) per multipart/form-data hoch.
-    func upload(_ path: String, file: Data, filename: String, mimeType: String) async throws {
+    func upload(_ path: String, file: Data, filename: String, mimeType: String, transactionId: String? = nil) async throws {
         let boundary = "fm-" + UUID().uuidString
         var body = Data()
+        if let transactionId {
+            body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"transactionId\"\r\n\r\n\(transactionId)\r\n".utf8))
+        }
         body.append(Data("--\(boundary)\r\n".utf8))
         let safeName = filename.replacingOccurrences(of: "\"", with: "_").replacingOccurrences(of: "\r", with: "_").replacingOccurrences(of: "\n", with: "_")
         body.append(Data("Content-Disposition: form-data; name=\"file\"; filename=\"\(safeName)\"\r\n".utf8))

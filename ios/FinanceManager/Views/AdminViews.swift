@@ -57,20 +57,85 @@ struct AuditView: View {
 }
 
 struct UsersView: View {
+    @Environment(AppModel.self) private var app
+    @State private var list = RemoteList<UserInfo>(path: "users")
+    @State private var adding = false
+    @State private var message: String?
+
     var body: some View {
-        SimpleList(eyebrow: "Administration", title: "Benutzerverwaltung", emptyTitle: "Keine Benutzer", icon: "person.2",
-                   list: RemoteList<UserInfo>(path: "users")) { user in
-            VStack(alignment: .leading, spacing: 6) {
-                Text(user.name).font(.headline).foregroundStyle(Theme.text)
-                Text(user.email).font(.subheadline).foregroundStyle(Theme.muted)
-                Text("Login: " + user.username).font(.subheadline).foregroundStyle(Theme.muted)
-                HStack(spacing: 6) {
-                    Badge(text: user.role == "ADMIN" ? "Administrator" : "Benutzer", color: user.role == "ADMIN" ? Theme.accent : Theme.muted)
-                    Badge(text: user.active ? "Aktiv" : "Deaktiviert", color: user.active ? Theme.positive : Theme.negative)
+        List {
+            PageHeader(eyebrow: "Administration", title: "Benutzerverwaltung", subtitle: nil).plainRow()
+            Button { adding = true } label: { Label("Benutzer", systemImage: "plus") }
+                .buttonStyle(CompactPrimaryButtonStyle()).frame(maxWidth: .infinity, alignment: .leading).plainRow()
+            if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
+            ForEach(list.items) { user in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(user.name).font(.headline).foregroundStyle(Theme.text)
+                    Text(user.email).font(.subheadline).foregroundStyle(Theme.muted)
+                    Text("Login: " + user.username).font(.subheadline).foregroundStyle(Theme.muted)
+                    HStack(spacing: 6) {
+                        Badge(text: user.role == "ADMIN" ? "Administrator" : "Benutzer", color: user.role == "ADMIN" ? Theme.accent : Theme.muted)
+                        Badge(text: user.active ? "Aktiv" : "Deaktiviert", color: user.active ? Theme.positive : Theme.negative)
+                    }
+                    Button { toggle(user) } label: { Label("Status ändern", systemImage: "arrow.triangle.2.circlepath") }
+                        .buttonStyle(OutlineButtonStyle(tint: Theme.muted)).padding(.top, 4)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardRow()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .themedCards()
+        .overlay { if list.hasLoaded && list.items.isEmpty { ContentUnavailableView("Keine Benutzer", systemImage: "person.2") } }
+        .navigationTitle("Benutzerverwaltung")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button("Benutzer anlegen", systemImage: "plus") { adding = true } }
+        .sheet(isPresented: $adding) { UserFormView { await list.load(using: app.apiClient) } }
+        .alert("Benutzerverwaltung", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(message ?? "") }
+        .refreshable { await list.load(using: app.apiClient) }
+        .task { await list.load(using: app.apiClient) }
+    }
+
+    private func toggle(_ user: UserInfo) {
+        Task {
+            do { try await app.apiClient?.write("users/\(user.id)/toggle", method: "POST") }
+            catch { message = error.localizedDescription }
+            await list.load(using: app.apiClient)
+        }
+    }
+}
+
+/// „Benutzer erstellen“ wie das Modal der Web-App.
+struct UserFormView: View {
+    @Environment(AppModel.self) private var app
+    let onSaved: () async -> Void
+    @State private var name = ""
+    @State private var username = ""
+    @State private var email = ""
+    @State private var password = ""
+
+    var body: some View {
+        FormScaffold(title: "Benutzer erstellen",
+                     canSave: !name.isEmpty && !username.isEmpty && email.contains("@") && password.count >= 12, save: save) {
+            Section {
+                TextField("Name", text: $name)
+                TextField("Benutzername", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("E-Mail", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                SecureField("Initialpasswort (mind. 12 Zeichen)", text: $password)
+            } footer: {
+                Text("Neue Konten sind normale Benutzer. Administratoren legst du in der Web-App an.")
+            }
+        }
+    }
+
+    private struct Payload: Encodable, Sendable { let name, username, email, password: String }
+
+    private func save() async throws {
+        guard let client = app.apiClient else { throw APIError.unreachable("Nicht angemeldet.") }
+        try await client.write("users", method: "POST",
+                               body: Payload(name: name, username: username, email: email, password: password))
+        await onSaved()
     }
 }
 
@@ -84,7 +149,9 @@ struct MasterDataView: View {
 
     var body: some View {
         List {
-            PageHeader(eyebrow: "Stammdaten", title: title, subtitle: nil).plainRow()
+            PageHeader(eyebrow: "Stammdaten", title: title, subtitle: "Stammdaten verwalten.").plainRow()
+            Button { adding = true } label: { Label("Neu", systemImage: "plus") }
+                .buttonStyle(CompactPrimaryButtonStyle()).frame(maxWidth: .infinity, alignment: .leading).plainRow()
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             ForEach(list.items) { item in
                 VStack(alignment: .leading, spacing: 4) {
@@ -211,6 +278,7 @@ struct AccountView: View {
     @State private var error: String?
     @State private var confirmSignOut = false
     @State private var editing = false
+    @State private var changingPassword = false
 
     var body: some View {
         List {
@@ -231,7 +299,9 @@ struct AccountView: View {
                 .cardRow()
                 VStack(alignment: .leading, spacing: 6) {
                     PanelHeading(title: "Passwort ändern")
-                    Text("Aus Sicherheitsgründen nur in der Web-App.").font(.footnote).foregroundStyle(Theme.muted)
+                    Text("Mindestens 12 Zeichen. Das aktuelle Passwort ist nötig.").font(.footnote).foregroundStyle(Theme.muted)
+                    Button("Passwort ändern") { changingPassword = true }
+                        .buttonStyle(PrimaryButtonStyle()).padding(.top, 6)
                 }
                 .cardRow()
             }
@@ -239,6 +309,7 @@ struct AccountView: View {
                 .buttonStyle(OutlineButtonStyle(tint: Theme.negative)).plainRow()
         }
         .themedCards()
+        .sheet(isPresented: $changingPassword) { PasswordFormView() }
         .navigationTitle("Mein Konto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { if profile != nil { Button("Bearbeiten") { editing = true } } }
@@ -265,11 +336,15 @@ struct UpdatesView: View {
     @Environment(AppModel.self) private var app
     @State private var status: UpdateStatus?
     @State private var error: String?
+    @State private var checking = false
 
     var body: some View {
         List {
             PageHeader(eyebrow: "Administration", title: "Updates", subtitle: "Automatische Prüfung des GitHub-Repositories.").plainRow()
             InfoNote(text: "Die App prüft automatisch, installiert Updates aber nicht unbeaufsichtigt.").plainRow()
+            Button { Task { await load(refresh: true) } } label: { Label("Jetzt prüfen", systemImage: "arrow.clockwise") }
+                .buttonStyle(CompactPrimaryButtonStyle()).disabled(checking)
+                .frame(maxWidth: .infinity, alignment: .leading).plainRow()
             if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             if let status {
                 VStack(alignment: .leading, spacing: 10) {
@@ -290,6 +365,19 @@ struct UpdatesView: View {
                     updateLine("Installierter Commit", status.currentCommit.map { String($0.prefix(7)) } ?? "unbekannt")
                     updateLine("Neuester Commit", status.latestCommit.map { String($0.prefix(7)) } ?? "–")
                     if let message = status.latestMessage { Text(message).font(.footnote).foregroundStyle(Theme.muted) }
+                    if let checked = status.checkedAt { updateLine("Letzte Prüfung", checkedText(checked)) }
+                }
+                .cardRow()
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("Sicher aktualisieren", systemImage: "checkmark.shield").font(.headline).foregroundStyle(Theme.text)
+                    Text("Die App prüft automatisch, installiert Updates aber nicht unbeaufsichtigt. So werden lokale Änderungen und laufende Container nicht beschädigt.")
+                        .font(.subheadline).foregroundStyle(Theme.muted)
+                    Text("Im Projektordner ausführen:").font(.subheadline).foregroundStyle(Theme.text)
+                    Text("git pull --ff-only origin \(status.branch ?? "main")\ndocker compose up -d --build")
+                        .font(.system(.footnote, design: .monospaced)).foregroundStyle(Theme.text).textSelection(.enabled)
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(Theme.border, lineWidth: 1))
                 }
                 .cardRow()
             }
@@ -308,9 +396,50 @@ struct UpdatesView: View {
         }
     }
 
-    private func load() async {
+    private func checkedText(_ iso: String) -> String {
+        let parser = ISO8601DateFormatter()
+        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let date = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return iso }
+        return date.formatted(.dateTime.day().month().year().hour().minute().locale(Locale(identifier: "de_DE")))
+    }
+
+    private func load(refresh: Bool = false) async {
         guard let client = app.apiClient else { return }
-        do { status = try await client.get("updates", as: UpdateStatus.self); error = nil }
+        checking = true
+        defer { checking = false }
+        do { status = try await client.get(refresh ? "updates?refresh=1" : "updates", as: UpdateStatus.self); error = nil }
         catch { self.error = error.localizedDescription }
+    }
+}
+
+/// „Passwort ändern“ wie das Formular der Web-App.
+struct PasswordFormView: View {
+    @Environment(AppModel.self) private var app
+    @State private var current = ""
+    @State private var new = ""
+    @State private var confirm = ""
+
+    var body: some View {
+        FormScaffold(title: "Passwort ändern",
+                     canSave: !current.isEmpty && new.count >= 12 && new == confirm, save: save) {
+            Section {
+                SecureField("Aktuelles Passwort", text: $current).textContentType(.password)
+                SecureField("Neues Passwort", text: $new).textContentType(.newPassword)
+                SecureField("Neues Passwort bestätigen", text: $confirm).textContentType(.newPassword)
+            } footer: {
+                Text(new.isEmpty || new.count >= 12 ? "Mindestens 12 Zeichen."
+                     : "Noch \(12 - new.count) Zeichen bis zum Minimum.")
+            }
+            if !confirm.isEmpty && new != confirm {
+                Section { Label("Die neuen Passwörter stimmen nicht überein.", systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative) }
+            }
+        }
+    }
+
+    private struct Payload: Encodable, Sendable { let currentPassword, newPassword: String }
+
+    private func save() async throws {
+        guard let client = app.apiClient else { throw APIError.unreachable("Nicht angemeldet.") }
+        try await client.write("account/password", method: "POST", body: Payload(currentPassword: current, newPassword: new))
     }
 }

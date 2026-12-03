@@ -117,3 +117,17 @@ Noch ohne Endpunkt: Rechnungen, Belege (Upload), Import, Stammdaten, Konto/Passw
 - Endpunkte gegengelesen: alle Abfragen mit `user_id`, feste Tabellenlisten statt Eingaben in SQL, Filterwerte nur als Parameter, Rollenendpunkte
   prüfen vor jeder Abfrage, Upload prüft Inhalt/Größe/Besitz. Hinweis: Wie in der Web-App kann ein angemeldetes Gerät die E-Mail-Adresse ändern
   (ohne Passwortabfrage); die Anmeldung braucht danach weiterhin das Passwort.
+
+
+## Nachtrag: Erfassen und Verlauf
+
+Beide Seiten sind auf Karten, Seitenkopf und beschriftete Felder umgestellt (CI-Lauf 47059864388, Screenshots hell/dunkel in `ios/ci-ergebnisse/shots/`). Nicht pixelgleich zur Web-App; die Web-Tabellen werden auf dem Handy als Karten gezeigt.
+
+- Dashboard anpassen (PUT /api/v1/dashboard/layout, gegen echte PostgreSQL geprüft), Beleg-Zuordnung beim Upload, Fehleranzeige bei „Jetzt buchen“, Updates mit „Jetzt prüfen“ und Anleitung, „Neu“-Knöpfe unter dem Seitenkopf: umgesetzt (CI-Lauf 47069850760 grün, Screenshots in `ios/ci-ergebnisse/shots/`).
+- Bewusst anders: Web-Tabellen als Karten; Buchungsfilter mit Von/Bis statt Monat/„pro Seite“; Layout vom Handy wird einspaltig gespeichert.
+- Fehler der Web-App, nicht übernommen: „Invalid Date“ auf der Steuer-Seite, Salden als „10809.70 EUR“.
+- Benutzerverwaltung: Benutzer anlegen und Status ändern (POST /api/v1/users, /users/:id/toggle, gegen echte PostgreSQL geprüft); Standardbuchungen ohne Überbreite; Knopf „Rechnung“ unter dem Seitenkopf (CI-Lauf 47075668943 grün).
+- Passwort ändern, globale Suche, Export (CSV/XLSX/PDF): umgesetzt (POST /api/v1/account/password, GET /search, GET /export/:format; gegen echte PostgreSQL geprüft; CI-Lauf 47082143110 grün). Nicht übernommen: „Passwort vergessen/Zurücksetzen“ und Ersteinrichtung (E-Mail- bzw. Leer-Datenbank-Abläufe der Web-App).
+- Hinweis: Im Buchungen-Screenshot der Tour (Lauf 47082143110) war die Liste noch am Laden; die Tour wartet dort zu kurz.
+- Belege löschen (DELETE /api/v1/receipts/:id, gegen echte PostgreSQL geprüft) umgesetzt; Tour wartet bei Buchungen länger, Liste im Screenshot geladen (CI-Lauf 47086657374 grün). Routenabgleich Web gegen API: keine weitere fehlende Funktion außer Passwort-vergessen/Zurücksetzen/Ersteinrichtung.
+- Blätter in der Tour fotografiert und geprüft, hell und dunkel (CI-Lauf 47105176963 grün): Dashboard anpassen, Buchungsfilter, Export-Menü, Benutzer erstellen, Passwort ändern, Profil bearbeiten, Suche. Veralteter Profil-Hinweis zum Passwort entfernt.

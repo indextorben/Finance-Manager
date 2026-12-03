@@ -114,8 +114,50 @@ module.exports=function readRoutes(router,{db,wrap,fail,loadDashboard,loadAccoun
   router.get('/updates',admin,wrap(async(req,res)=>{
     const checker=updateChecker??require('../services/update-checker');
     let status=checker.getStatus();
-    if(status.status==='idle'||!status.checkedAt||Date.now()-Date.parse(status.checkedAt)>6*3600_000)status=await checker.checkForUpdates();
+    if(req.query.refresh==='1'||status.status==='idle'||!status.checkedAt||Date.now()-Date.parse(status.checkedAt)>6*3600_000)status=await checker.checkForUpdates();
     res.set('Cache-Control','no-store').json(status);
+  }));
+
+  // Globale Suche wie /search der Web-App (nur eigene Daten, höchstens 20 Treffer je Art).
+  router.get('/search',wrap(async(req,res)=>{
+    const raw=typeof req.query.q==='string'?req.query.q.trim().slice(0,100):'';
+    if(!raw)return res.set('Cache-Control','no-store').json([]);
+    const q='%'+raw.replace(/[\\%_]/g,m=>'\\'+m)+'%',id=req.userId;
+    const [tx,inv,cus,sup,pro]=await Promise.all([
+      db.query("SELECT id,'Transaktion' AS type,description AS label FROM transactions WHERE user_id=$1 AND NOT archived AND description ILIKE $2 LIMIT 20",[id,q]),
+      db.query("SELECT id,'Rechnung' AS type,invoice_number AS label FROM invoices WHERE user_id=$1 AND invoice_number ILIKE $2 LIMIT 20",[id,q]),
+      db.query("SELECT id,'Kunde' AS type,name AS label FROM customers WHERE user_id=$1 AND (name ILIKE $2 OR company ILIKE $2) LIMIT 20",[id,q]),
+      db.query("SELECT id,'Lieferant' AS type,name AS label FROM suppliers WHERE user_id=$1 AND (name ILIKE $2 OR company ILIKE $2) LIMIT 20",[id,q]),
+      db.query("SELECT id,'Projekt' AS type,name AS label FROM projects WHERE user_id=$1 AND name ILIKE $2 LIMIT 20",[id,q])]);
+    res.set('Cache-Control','no-store').json([...tx.rows,...inv.rows,...cus.rows,...sup.rows,...pro.rows]);
+  }));
+
+  // Export der eigenen Buchungen wie /export/:format der Web-App (CSV, XLSX, PDF).
+  router.get('/export/:format',wrap(async(req,res)=>{
+    const fmt=req.params.format;
+    if(!['csv','xlsx','pdf'].includes(fmt))return fail(res,404,'Exportformat unbekannt.');
+    const {rows}=await db.query("SELECT to_char(tx_date,'YYYY-MM-DD') AS tx_date,type,description,merchant,net_amount::text,tax_amount::text,gross_amount::text,scope,tax_relevant,status FROM transactions WHERE user_id=$1 AND NOT archived ORDER BY transactions.tx_date",[req.userId]);
+    res.set('Cache-Control','no-store');
+    if(fmt==='csv'){
+      const esc=v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replaceAll('"','""')+'"'};
+      res.attachment('finanzen.csv').type('text/csv');
+      return res.send(['Datum;Typ;Beschreibung;Händler;Netto;Steuer;Brutto;Bereich;Steuerrelevant;Status',...rows.map(r=>Object.values(r).map(esc).join(';'))].join('\n'));
+    }
+    if(fmt==='xlsx'){
+      const ExcelJS=require('exceljs'),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Finanzen');
+      ws.columns=Object.keys(rows[0]||{tx_date:'',type:'',description:'',gross_amount:''}).map(k=>({header:k,key:k,width:20}));
+      ws.addRows(rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==='string'&&/^[=+\-@]/.test(v)?"'"+v:v]))));
+      res.attachment('finanzen.xlsx');
+      await wb.xlsx.write(res);
+      return res.end();
+    }
+    const PDFDocument=require('pdfkit'),doc=new PDFDocument({margin:40});
+    res.attachment('finanzen.pdf');
+    doc.pipe(res);
+    doc.fontSize(18).text('Finance Manager – Export');
+    doc.moveDown();
+    for(const r of rows)doc.fontSize(9).text(`${r.tx_date} | ${r.type} | ${r.description} | ${r.gross_amount} EUR`);
+    doc.end();
   }));
 
   // Eigenes Profil wie /account (ohne Passwort-Daten).

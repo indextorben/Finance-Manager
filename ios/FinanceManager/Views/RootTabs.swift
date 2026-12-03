@@ -36,6 +36,7 @@ struct MoreView: View {
     /// Reihenfolge wie in der Seitenleiste der Web-App. Der Server prüft die Rolle zusätzlich.
     private var items: [MoreItem] {
         var result = [
+            MoreItem(id: "search", title: "Suche", icon: "magnifyingglass", destination: AnyView(SearchView())),
             MoreItem(id: "accounts", title: "Konten", icon: "building.columns", destination: AnyView(AccountsView())),
             MoreItem(id: "categories", title: "Kategorien", icon: "tag", destination: AnyView(CategoriesView())),
             MoreItem(id: "recurring", title: "Wiederkehrend", icon: "repeat", destination: AnyView(RecurringView())),

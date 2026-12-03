@@ -12,6 +12,8 @@ struct TransactionsList: View {
     @Environment(AppModel.self) private var app
     @State private var model = TransactionsModel()
     @State private var showFilters = false
+    @State private var exportFile: ExportFile?
+    @State private var exportError: String?
     let initial: TransactionFilter
     let title: String
 
@@ -58,12 +60,23 @@ struct TransactionsList: View {
         .searchable(text: $model.filter.search, prompt: "Beschreibung, Händler, Referenz")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Menu("Exportieren", systemImage: "square.and.arrow.up") {
+                    Button("CSV") { export("csv") }
+                    Button("XLSX") { export("xlsx") }
+                    Button("PDF") { export("pdf") }
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Filter", systemImage: model.filter.activeCount > 0
                        ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle") { showFilters = true }
                     .accessibilityValue(model.filter.activeCount > 0 ? "\(model.filter.activeCount) aktiv" : "")
             }
         }
         .sheet(isPresented: $showFilters) { TransactionFilterSheet(filter: $model.filter) }
+        .sheet(item: $exportFile) { file in ShareSheet(url: file.url) }
+        .alert("Export", isPresented: Binding(get: { exportError != nil }, set: { if !$0 { exportError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(exportError ?? "") }
         .refreshable { await model.reload(using: app.apiClient) }
         .onAppear { if model.filter == TransactionFilter() { model.filter = initial } }
         .task(id: model.filter) {
@@ -234,4 +247,30 @@ struct TransactionDetailView: View {
     @ViewBuilder private func line(_ title: String, _ value: String?) -> some View {
         if let value, !value.isEmpty { LabeledContent(title, value: value) }
     }
+}
+
+struct ExportFile: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+extension TransactionsList {
+    /// Lädt den Export (wie /export/csv, /export/xlsx, /export/pdf der Web-App) und öffnet das Teilen-Blatt.
+    fileprivate func export(_ format: String) {
+        Task {
+            do {
+                guard let client = app.apiClient else { return }
+                let data = try await client.download("export/\(format)")
+                let url = FileManager.default.temporaryDirectory.appending(path: "finanzen.\(format)")
+                try data.write(to: url, options: .atomic)
+                exportFile = ExportFile(url: url)
+            } catch { exportError = error.localizedDescription }
+        }
+    }
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [url], applicationActivities: nil) }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

@@ -5,7 +5,7 @@ const express=require('express');
 const multer=require('multer');
 const {parseAmount,parseOptionalAmount}=require('../utils/amount');
 const {isUuid}=require('./validate');
-const {validDate}=require('../services/dashboard-finance');
+const {validDate,normalizeLayout}=require('../services/dashboard-finance');
 const sniff=require('../utils/sniff');
 
 const STATUSES=['paid','open','overdue','draft','cancelled'];
@@ -304,6 +304,71 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
     if(!(rate>=0&&rate<=100))return fail(res,422,'Standard-Steuersatz: bitte einen Wert zwischen 0 und 100 angeben.');
     await db.query('INSERT INTO tax_settings(user_id,reserve_percent,default_tax_rate) VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET reserve_percent=EXCLUDED.reserve_percent,default_tax_rate=EXCLUDED.default_tax_rate,updated_at=now()',[req.userId,reserve,rate]);
     await audit(req,req.userId,'tax.settings','tax_settings',null,{source:'ios'});
+    res.status(204).end();
+  }));
+
+  // --- Passwort ändern (wie POST /account/password der Web-App; das aktuelle Passwort ist Pflicht) ---
+  const passwordLimit=require('express-rate-limit')({windowMs:15*60_000,limit:10,standardHeaders:true,legacyHeaders:false,message:{error:'Zu viele Versuche. Bitte später erneut versuchen.'}});
+  router.post('/account/password',passwordLimit,wrap(async(req,res)=>{
+    const b=req.body??{},current=String(b.currentPassword??''),next=String(b.newPassword??'');
+    if(next.length<12||next.length>256)return fail(res,422,'Neues Passwort: mindestens 12 Zeichen.');
+    const argon2=require('argon2');
+    const row=(await db.query('SELECT password_hash FROM users WHERE id=$1',[req.userId])).rows[0];
+    let ok=false;
+    try{ok=Boolean(row)&&current.length>0&&current.length<=256&&await argon2.verify(row.password_hash,current)}catch{ok=false}
+    if(!ok)return fail(res,422,'Aktuelles Passwort ist falsch.');
+    await db.query('UPDATE users SET password_hash=$1,updated_at=now() WHERE id=$2',[await argon2.hash(next,{type:argon2.argon2id}),req.userId]);
+    await audit(req,req.userId,'account.password','user',req.userId,{source:'ios'});
+    res.status(204).end();
+  }));
+
+  // --- Benutzerverwaltung (nur Administratoren, wie POST /users und /users/:id/toggle der Web-App) ---
+  const adminOnly=(req,res,next)=>req.role==='ADMIN'?next():fail(res,403,'Keine Berechtigung.');
+  router.post('/users',adminOnly,wrap(async(req,res)=>{
+    const b=req.body??{};
+    // Administratoren entstehen nur in der Web-App: ein gestohlenes App-Token soll keine bleibenden Admin-Konten anlegen können.
+    if(b.role!=null&&b.role!=='USER')return fail(res,403,'Administratoren kannst du nur in der Web-App anlegen.');
+    const name=String(b.name??'').trim(),username=String(b.username??'').trim(),email=String(b.email??'').trim().toLowerCase(),password=String(b.password??'');
+    if(!name||name.length>120||!username||username.length>60||/\s/.test(username))return fail(res,422,'Name und Benutzername angeben (Benutzername ohne Leerzeichen).');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>255)return fail(res,422,'Bitte eine gültige E-Mail-Adresse angeben.');
+    if(password.length<12||password.length>256)return fail(res,422,'Das Initialpasswort braucht mindestens 12 Zeichen.');
+    const argon2=require('argon2');
+    const hash=await argon2.hash(password,{type:argon2.argon2id});
+    try{
+      const r=await db.query("INSERT INTO users(name,username,email,password_hash,role) VALUES($1,$2,$3,$4,'USER') RETURNING id",[name,username,email,hash]);
+      await audit(req,req.userId,'user.create','user',r.rows[0].id,{source:'ios'});
+    }catch(error){
+      if(error.code==='23505')return fail(res,409,'Benutzername oder E-Mail-Adresse wird bereits verwendet.');
+      throw error;
+    }
+    res.status(201).json({ok:true});
+  }));
+  router.post('/users/:id/toggle',adminOnly,wrap(async(req,res)=>{
+    if(!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');
+    // PostgreSQL vergleicht UUIDs ohne Groß-/Kleinschreibung, JavaScript nicht.
+    const id=req.params.id.toLowerCase();
+    if(id===req.userId)return fail(res,409,'Eigenes Administratorkonto kann hier nicht deaktiviert werden.');
+    const r=await db.query('UPDATE users SET active=NOT active WHERE id=$1 RETURNING id',[id]);
+    if(!r.rowCount)return fail(res,404,'Nicht gefunden.');
+    await audit(req,req.userId,'user.toggle','user',id,{source:'ios'});
+    res.status(204).end();
+  }));
+
+  // --- Dashboard-Layout speichern (wie POST /api/dashboard/layout der Web-App); leere Liste = Standard ---
+  router.put('/dashboard/layout',wrap(async(req,res)=>{
+    const layout=normalizeLayout(req.body?.layout);
+    if(!layout)return fail(res,422,'Das Dashboard-Layout ist ungültig.');
+    await db.query('INSERT INTO dashboard_layouts(user_id,layout) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET layout=EXCLUDED.layout,updated_at=now()',[req.userId,JSON.stringify(layout)]);
+    res.json({ok:true,layout});
+  }));
+
+  // --- Beleg löschen (wie POST /receipts/:id/delete der Web-App; nur eigene, Datei wird mit entfernt) ---
+  router.delete('/receipts/:id',wrap(async(req,res)=>{
+    if(!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');
+    const r=(await db.query('DELETE FROM receipts WHERE id=$1 AND user_id=$2 RETURNING stored_name',[req.params.id,req.userId])).rows[0];
+    if(!r)return fail(res,404,'Nicht gefunden.');
+    if(/^[0-9a-f-]{36}\.(pdf|jpg|png)$/i.test(r.stored_name||''))await fs.promises.rm(path.join(uploadDir,r.stored_name),{force:true}).catch(()=>{});
+    await audit(req,req.userId,'receipt.delete','receipt',req.params.id,{source:'ios'});
     res.status(204).end();
   }));
 

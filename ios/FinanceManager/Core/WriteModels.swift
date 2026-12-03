@@ -117,3 +117,12 @@ enum Choices {
     }
     static let categoryColors = ["#2563eb", "#4f46e5", "#0891b2", "#16a34a", "#ca8a04", "#ea580c", "#dc2626", "#db2777", "#7c3aed", "#64748b"]
 }
+
+/// Layout für `PUT /api/v1/dashboard/layout`: Reihenfolge von oben nach unten, einspaltig.
+struct DashboardLayoutPayload: Encodable, Sendable {
+    struct Item: Encodable, Sendable { let id: String; let visible: Bool; let x: Int; let y: Int }
+    let layout: [Item]
+    init(widgets: [DashboardData.Widget]) {
+        layout = widgets.enumerated().map { Item(id: $1.id, visible: $1.visible, x: 0, y: $0 * 8) }
+    }
+}

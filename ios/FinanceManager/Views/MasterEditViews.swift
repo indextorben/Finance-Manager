@@ -259,7 +259,7 @@ struct ProfileFormView: View {
                 KeyPicker(title: "Darstellung (Web)", choices: [("system", "System"), ("light", "Hell"), ("dark", "Dunkel")], selection: $theme)
                 TextField("Währung", text: $currency).textInputAutocapitalization(.characters).autocorrectionDisabled()
             } footer: {
-                Text("Die App folgt immer der Darstellung des iPhones. Passwort ändern geht nur in der Web-App.")
+                Text("Die App folgt immer der Darstellung des iPhones.")
             }
         }
     }
