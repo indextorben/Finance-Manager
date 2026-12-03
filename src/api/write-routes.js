@@ -364,6 +364,16 @@ module.exports=function writeRoutes(router,{db,wrap,fail,audit,uploadDir=path.jo
     res.json({ok:true,layout});
   }));
 
+  // --- Beleg löschen (wie POST /receipts/:id/delete der Web-App; nur eigene, Datei wird mit entfernt) ---
+  router.delete('/receipts/:id',wrap(async(req,res)=>{
+    if(!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');
+    const r=(await db.query('DELETE FROM receipts WHERE id=$1 AND user_id=$2 RETURNING stored_name',[req.params.id,req.userId])).rows[0];
+    if(!r)return fail(res,404,'Nicht gefunden.');
+    if(/^[0-9a-f-]{36}\.(pdf|jpg|png)$/i.test(r.stored_name||''))await fs.promises.rm(path.join(uploadDir,r.stored_name),{force:true}).catch(()=>{});
+    await audit(req,req.userId,'receipt.delete','receipt',req.params.id,{source:'ios'});
+    res.status(204).end();
+  }));
+
   // --- Beleg einer eigenen Buchung zuordnen (oder lösen mit transactionId: null) ---
   router.put('/receipts/:id/transaction',wrap(async(req,res)=>{
     if(!isUuid(req.params.id))return fail(res,404,'Nicht gefunden.');

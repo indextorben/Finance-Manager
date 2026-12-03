@@ -12,6 +12,7 @@ struct ReceiptsView: View {
     @State private var message: String?
     @State private var isUploading = false
     @State private var assignTo = ""
+    @State private var deleting: ReceiptInfo?
 
     var body: some View {
         List {
@@ -62,9 +63,16 @@ struct ReceiptsView: View {
                     .accessibilityElement(children: .combine)
                 }
                 .cardRow()
+                .swipeActions(allowsFullSwipe: false) {
+                    Button("Löschen", role: .destructive) { deleting = item }
+                }
             }
         }
         .themedCards()
+        .confirmationDialog("Beleg löschen?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            titleVisibility: .visible) {
+            Button("Löschen", role: .destructive) { if let item = deleting { delete(item) } }
+        } message: { Text("Die Datei wird dauerhaft entfernt.") }
         .navigationTitle("Belege")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -84,6 +92,15 @@ struct ReceiptsView: View {
         }
         .refreshable { await list.load(using: app.apiClient) }
         .task { await list.load(using: app.apiClient) }
+    }
+
+    private func delete(_ item: ReceiptInfo) {
+        Task {
+            do {
+                try await app.apiClient?.write("receipts/\(item.id)", method: "DELETE")
+                await list.load(using: app.apiClient)
+            } catch { message = error.localizedDescription }
+        }
     }
 
     private func uploadPhoto(_ item: PhotosPickerItem) async {

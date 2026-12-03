@@ -51,7 +51,7 @@ final class ScreenshotTourTests: XCTestCase {
             app.swipeUp(); Thread.sleep(forTimeInterval: 1.0); shot(app, "dashboard-teil\(teil)", style)
         }
 
-        tapTab(app, "Buchungen"); settle(); shot(app, "buchungen", style)
+        tapTab(app, "Buchungen"); settle(); Thread.sleep(forTimeInterval: 2.0); shot(app, "buchungen", style)
         tapTab(app, "Erfassen"); settle(); shot(app, "erfassen", style)
         tapTab(app, "Verlauf"); settle(); shot(app, "verlauf", style)
 
