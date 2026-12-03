@@ -126,3 +126,4 @@ Beide Seiten sind auf Karten, Seitenkopf und beschriftete Felder umgestellt (CI-
 - Dashboard anpassen (PUT /api/v1/dashboard/layout, gegen echte PostgreSQL geprüft), Beleg-Zuordnung beim Upload, Fehleranzeige bei „Jetzt buchen“, Updates mit „Jetzt prüfen“ und Anleitung, „Neu“-Knöpfe unter dem Seitenkopf: umgesetzt (CI-Lauf 47069850760 grün, Screenshots in `ios/ci-ergebnisse/shots/`).
 - Bewusst anders: Web-Tabellen als Karten; Buchungsfilter mit Von/Bis statt Monat/„pro Seite“; Layout vom Handy wird einspaltig gespeichert.
 - Fehler der Web-App, nicht übernommen: „Invalid Date“ auf der Steuer-Seite, Salden als „10809.70 EUR“.
+- Benutzerverwaltung: Benutzer anlegen und Status ändern (POST /api/v1/users, /users/:id/toggle, gegen echte PostgreSQL geprüft); Standardbuchungen ohne Überbreite; Knopf „Rechnung“ unter dem Seitenkopf (CI-Lauf 47075668943 grün).
