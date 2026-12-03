@@ -4,6 +4,7 @@
   Bildschirmtour läuft durch. Das ist der erste echte Nachweis; vorher war nichts je kompiliert worden.
 - **Gefundener und behobener Fehler:** Dashboard und Buchungsliste bekamen 404, weil `?` in den
   Adressen als `%3F` kodiert wurde.
+- **Hell und Dunkel** laufen im Simulator beide durch (Umschaltung per `simctl ui … appearance`).
 - **Noch nicht verglichen/angeglichen:** Alle Zeilen mit „ungeprüft“ wurden noch nicht gegen die
   Web-Seite abgeglichen. „Status“ beschreibt nur meine Einschätzung auf Basis der Bilder, kein
   Pixelvergleich.
@@ -13,3 +14,6 @@
 - Nicht gemacht/blockiert: Artefakt-Download aus der Cloud-Sitzung (Proxy sperrt den Speicher), darum
   schreibt der Lauf Logs und verkleinerte Bilder auf diesen Zweig (`ios/ci-ergebnisse/`). Ein eigener Zweig
   `ci/ios-ergebnisse` wurde nicht angelegt (Schreiben auf andere Zweige ist dieser Sitzung nicht erlaubt).
+
+- Erzeugt mit `python3 ios/ci/make-ergebnis.py` (Bilder müssen vorhanden sein).
+- Bekannte Abweichungen: Konten/Listen sind eine gruppierte Liste statt einzelner Karten; Web hat Hauptknöpfe („Konto hinzufügen“) im Seitenkopf, iOS in der Navigationsleiste (＋).

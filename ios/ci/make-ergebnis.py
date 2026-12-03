@@ -5,7 +5,7 @@ root = os.path.join(os.path.dirname(__file__), '..')
 shots = os.path.join(root, 'ci-ergebnisse', 'shots')
 status = {
  # Seite: (Web-Name, iOS-Name, Status, Anmerkung)
- 'Anmeldung': (None, 'login', 'angeglichen', 'Primärer Knopf im Markenverlauf'),
+ 'Anmeldung': (None, 'login', 'teilweise', 'Primärer Knopf im Markenverlauf'),
  'Dashboard': ('dashboard', 'dashboard', 'teilweise', 'Kennzahlen, Cashflow; Widget-Raster der Web-App bewusst nicht übernommen'),
  'Transaktionen': ('buchungen', 'buchungen', 'teilweise', 'Kartenzeilen statt breiter Tabelle'),
  'Erfassen': (None, 'erfassen', 'iOS-eigen', 'Eingabeformular, Web nutzt Modal'),

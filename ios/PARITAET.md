@@ -4,8 +4,8 @@
 
 **Stand:** Der Swift-Code wird jetzt in GitHub Actions auf einem macOS-Runner **wirklich kompiliert**
 (Workflow `.github/workflows/ios.yml`, Auslöser: Push auf `feature/ios-parity`). Der erste Lauf hat
-App und UI-Test-Ziel fehlerfrei gebaut; die Bildschirmtour (UI-Test) ist noch nicht grün – siehe
-`ios/ERGEBNIS.md` für den aktuellen Stand je Seite.
+App und UI-Test-Ziel fehlerfrei gebaut; die Bildschirmtour (hell und dunkel, alle Seiten) läuft grün – siehe
+`ios/ERGEBNIS.md` für den Stand je Seite. Gefundener Fehler: `?` in API-Adressen wurde kodiert (behoben).
 
 **Wie die Schleife läuft**
 
@@ -32,8 +32,7 @@ keine echten Namen/Zugangsdaten in Repo, Doku und Tests, Antworten und Doku auf 
 Festpasswörter in `docker-compose.yml` Zeile 7 und `docker-compose.mac.yml` Zeile 7 sind weiterhin zu melden
 (nicht kopieren).
 
-Stand wird mit jeder Scheibe im selben Commit gepflegt. **Nichts davon wurde je kompiliert oder in
-Xcode geprüft** (Entwicklung ohne Xcode); die Schnittstelle wird dagegen gegen eine echte
+Stand wird mit jeder Scheibe im selben Commit gepflegt. **Kompiliert wird nur in CI (siehe Fortsetzung), nie lokal in Xcode geprüft** (Entwicklung ohne Xcode); die Schnittstelle wird dagegen gegen eine echte
 PostgreSQL-Instanz geprüft (siehe „Schnittstelle“).
 
 ## Seiten
