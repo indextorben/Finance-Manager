@@ -78,26 +78,33 @@ jobs:
           exit $status
 
       - name: Ergebnisse sammeln
-        if: always()
+        if: success() || failure()
         run: |
-          rm -rf ios/ci-ergebnisse
-          mkdir -p ios/ci-ergebnisse
-          cp build.log tour-light.log tour-dark.log api.log ios/ci-ergebnisse/ 2>/dev/null || true
-          cp -R "$RUNNER_TEMP/shots" ios/ci-ergebnisse/ 2>/dev/null || true
-          for f in ios/ci-ergebnisse/shots/*.png; do [ -e "$f" ] && sips --resampleWidth 390 "$f" >/dev/null; done
+          rm -rf "$RUNNER_TEMP/erg"; mkdir -p "$RUNNER_TEMP/erg"
+          cp build.log tour-light.log tour-dark.log api.log "$RUNNER_TEMP/erg/" 2>/dev/null || true
+          cp -R "$RUNNER_TEMP/shots" "$RUNNER_TEMP/erg/shots" 2>/dev/null || true
+          for f in "$RUNNER_TEMP"/erg/shots/*.png; do [ -e "$f" ] && sips --resampleWidth 390 "$f" >/dev/null; done
+          rm -rf ios/ci-ergebnisse; mkdir -p ios/ci-ergebnisse; cp -R "$RUNNER_TEMP/erg/." ios/ci-ergebnisse/
 
       - name: Ergebnisse auf den Zweig zurückschreiben
-        if: always()
+        if: success() || failure()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -f ios/ci-ergebnisse
-          git diff --cached --quiet && exit 0
-          git commit -qm "iOS-CI: Ergebnisse des Laufs ${{ github.run_id }} [skip ci]"
-          for i in 1 2 3; do git pull -q --rebase -X theirs origin feature/ios-parity && git push -q origin HEAD:feature/ios-parity && break; sleep 5; done
+          for i in 1 2 3; do
+            git fetch -q origin feature/ios-parity
+            git reset -q --hard origin/feature/ios-parity
+            rm -rf ios/ci-ergebnisse; mkdir -p ios/ci-ergebnisse; cp -R "$RUNNER_TEMP/erg/." ios/ci-ergebnisse/
+            git add -A -f ios/ci-ergebnisse
+            git diff --cached --quiet && exit 0
+            git commit -qm "iOS-CI: Ergebnisse des Laufs ${{ github.run_id }} [skip ci]"
+            git push -q origin HEAD:feature/ios-parity && exit 0
+            sleep 5
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success() || failure()
         with:
           name: ios-ergebnisse
           path: |
