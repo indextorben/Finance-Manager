@@ -1,0 +1,501 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project FinanceManager.xcodeproj -scheme FinanceManager -destination "platform=iOS Simulator,name=iPhone 16 Pro" -derivedDataPath build "-only-testing:FinanceManagerUITests/ScreenshotTourTests/testTour2Dark" -resultBundlePath ../tour-dark.xcresult
+
+Writing result bundle at path:
+	/Users/runner/work/Finance-Manager/Finance-Manager/tour-dark.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:C63527D5-E40A-4625-BBF1-1DD8637CF522, OS:26.2, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:C63527D5-E40A-4625-BBF1-1DD8637CF522, OS:26.2, name:iPhone 16 Pro }
+2026-12-03 05:31:54.869712+0000 FinanceManagerUITests-Runner[14217:46222] [UIKit App Config] `UIScene` lifecycle will soon be required. Failure to adopt will result in an assert in the future.
+2026-12-03 05:31:54.887306+0000 FinanceManagerUITests-Runner[14217:46222] [Default] Running tests...
+2026-12-03 05:31:54.972292+0000 FinanceManagerUITests-Runner[14217:46337] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+    t =      nans Interface orientation changed to Portrait
+2026-12-03 05:31:56.100772+0000 FinanceManagerUITests-Runner[14217:46339] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+Test Suite 'Selected tests' started at 2026-12-03 05:31:56.173.
+Test Suite 'FinanceManagerUITests.xctest' started at 2026-12-03 05:31:56.174.
+Test Suite 'ScreenshotTourTests' started at 2026-12-03 05:31:56.175.
+Test Case '-[FinanceManagerUITests.ScreenshotTourTests testTour2Dark]' started.
+    t =     0.00s Start Test at 2026-12-03 05:31:56.175
+    t =     0.12s Set Up
+    t =     0.13s Open com.indextorben.financemanager
+    t =     0.13s     Launch com.indextorben.financemanager
+    t =     4.78s         Setting up automation session
+    t =     6.08s         Wait for com.indextorben.financemanager to idle
+    t =     8.45s Waiting 10.0s for "login.server" TextField to exist
+    t =     9.46s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =     9.46s         Checking existence of `"login.server" TextField`
+    t =     9.71s         Capturing element debug description
+    t =    10.53s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =    10.53s         Checking existence of `"login.server" TextField`
+    t =    10.59s         Capturing element debug description
+    t =    11.46s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =    11.46s         Checking existence of `"login.server" TextField`
+    t =    11.53s         Capturing element debug description
+    t =    12.48s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =    12.48s         Checking existence of `"login.server" TextField`
+    t =    12.55s         Capturing element debug description
+    t =    13.46s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =    13.46s         Checking existence of `"login.server" TextField`
+    t =    13.54s         Capturing element debug description
+    t =    14.46s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =    14.46s         Checking existence of `"login.server" TextField`
+    t =    14.53s         Capturing element debug description
+    t =    15.47s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =    15.47s         Checking existence of `"login.server" TextField`
+    t =    15.52s         Capturing element debug description
+    t =    16.45s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =    16.45s         Checking existence of `"login.server" TextField`
+    t =    16.52s         Capturing element debug description
+    t =    17.46s     Checking `Expect predicate `existsNoRetry == 1` for object "login.server" TextField`
+    t =    17.46s         Checking existence of `"login.server" TextField`
+    t =    17.51s         Capturing element debug description
+    t =    18.45s     Checking existence of `"login.server" TextField`
+    t =    18.50s Collecting debug information to assist test failure triage
+    t =    18.50s     Requesting snapshot of accessibility hierarchy for app with pid 14303
+    t =    18.62s Waiting 10.0s for "Übersicht" Button to exist
+    t =    19.62s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    19.62s         Checking existence of `"Übersicht" Button`
+    t =    19.68s Checking existence of `"Not Now" Button`
+    t =    19.74s Checking existence of `"Nicht jetzt" Button`
+    t =    19.79s Checking existence of `"Not Now" Button`
+    t =    19.87s Checking existence of `"Nicht jetzt" Button`
+    t =    20.40s Checking existence of `"Not Now" Button`
+    t =    20.45s Checking existence of `"Nicht jetzt" Button`
+    t =    20.50s Checking existence of `"Not Now" Button`
+    t =    20.53s Checking existence of `"Nicht jetzt" Button`
+    t =    21.06s Checking existence of `"Not Now" Button`
+    t =    21.13s Checking existence of `"Nicht jetzt" Button`
+    t =    21.18s Checking existence of `"Not Now" Button`
+    t =    21.20s Checking existence of `"Nicht jetzt" Button`
+    t =    21.74s Checking existence of `"Not Now" Button`
+    t =    21.80s Checking existence of `"Nicht jetzt" Button`
+    t =    21.86s Checking existence of `"Not Now" Button`
+    t =    21.88s Checking existence of `"Nicht jetzt" Button`
+    t =    22.41s Checking existence of `"Not Now" Button`
+    t =    22.49s Checking existence of `"Nicht jetzt" Button`
+    t =    22.54s Checking existence of `"Not Now" Button`
+    t =    22.58s Checking existence of `"Nicht jetzt" Button`
+    t =    23.10s Checking existence of `"Not Now" Button`
+    t =    23.15s Checking existence of `"Nicht jetzt" Button`
+    t =    23.20s Checking existence of `"Not Now" Button`
+    t =    23.23s Checking existence of `"Nicht jetzt" Button`
+    t =    23.76s Checking existence of `"Not Now" Button`
+    t =    23.81s Checking existence of `"Nicht jetzt" Button`
+    t =    23.86s Checking existence of `"Not Now" Button`
+    t =    23.88s Checking existence of `"Nicht jetzt" Button`
+    t =    24.41s Checking existence of `"Not Now" Button`
+    t =    24.48s Checking existence of `"Nicht jetzt" Button`
+    t =    24.54s Checking existence of `"Not Now" Button`
+    t =    24.56s Checking existence of `"Nicht jetzt" Button`
+    t =    25.09s Checking existence of `"Not Now" Button`
+    t =    25.15s Checking existence of `"Nicht jetzt" Button`
+    t =    25.21s Checking existence of `"Not Now" Button`
+    t =    25.24s Checking existence of `"Nicht jetzt" Button`
+    t =    25.77s Checking existence of `"Not Now" Button`
+    t =    25.84s Checking existence of `"Nicht jetzt" Button`
+    t =    25.89s Checking existence of `"Not Now" Button`
+    t =    25.92s Checking existence of `"Nicht jetzt" Button`
+    t =    26.46s Checking existence of `"Not Now" Button`
+    t =    26.51s Checking existence of `"Nicht jetzt" Button`
+    t =    26.56s Checking existence of `"Not Now" Button`
+    t =    26.59s Checking existence of `"Nicht jetzt" Button`
+    t =    27.12s Checking existence of `"Not Now" Button`
+    t =    27.17s Checking existence of `"Nicht jetzt" Button`
+    t =    27.22s Checking existence of `"Not Now" Button`
+    t =    27.25s Checking existence of `"Nicht jetzt" Button`
+    t =    27.78s Checking existence of `"Not Now" Button`
+    t =    27.84s Checking existence of `"Nicht jetzt" Button`
+    t =    27.89s Checking existence of `"Not Now" Button`
+    t =    27.91s Checking existence of `"Nicht jetzt" Button`
+    t =    28.44s Checking existence of `"Not Now" Button`
+    t =    28.49s Checking existence of `"Nicht jetzt" Button`
+    t =    28.54s Checking existence of `"Not Now" Button`
+    t =    28.57s Checking existence of `"Nicht jetzt" Button`
+    t =    29.10s Checking existence of `"Not Now" Button`
+    t =    29.15s Checking existence of `"Nicht jetzt" Button`
+    t =    29.20s Checking existence of `"Not Now" Button`
+    t =    29.23s Checking existence of `"Nicht jetzt" Button`
+    t =    31.76s Find the Target Application 'com.indextorben.financemanager'
+    t =    32.02s Added attachment named 'dashboard-dark'
+    t =    32.03s Swipe up Target Application 'com.indextorben.financemanager'
+    t =    32.03s     Wait for com.indextorben.financemanager to idle
+    t =    32.04s     Find the Target Application 'com.indextorben.financemanager'
+    t =    32.08s     Check for interrupting elements affecting "Finanzen" Application
+    t =    32.15s     Synthesize event
+    t =    32.60s     Wait for com.indextorben.financemanager to idle
+    t =    36.71s Find the Target Application 'com.indextorben.financemanager'
+    t =    36.95s Added attachment named 'dashboard-unten-dark'
+    t =    36.95s Tap "Buchungen" Button[0.50, 0.50]
+    t =    36.95s     Wait for com.indextorben.financemanager to idle
+    t =    36.95s     Find the "Buchungen" Button
+    t =    37.01s     Check for interrupting elements affecting "Buchungen" Button
+    t =    37.07s     Synthesize event
+    t =    37.07s         Find the "Buchungen" Button
+    t =    37.15s         Find the "Buchungen" Button
+    t =    37.21s         Find the "Buchungen" Button
+    t =    37.55s     Wait for com.indextorben.financemanager to idle
+    t =    40.03s Find the Target Application 'com.indextorben.financemanager'
+    t =    40.30s Added attachment named 'buchungen-dark'
+    t =    40.30s Tap "Erfassen" Button[0.50, 0.50]
+    t =    40.30s     Wait for com.indextorben.financemanager to idle
+    t =    40.30s     Find the "Erfassen" Button
+    t =    40.40s     Check for interrupting elements affecting "Erfassen" Button
+    t =    40.47s     Synthesize event
+    t =    40.47s         Find the "Erfassen" Button
+    t =    40.53s         Find the "Erfassen" Button
+    t =    40.60s         Find the "Erfassen" Button
+    t =    40.93s     Wait for com.indextorben.financemanager to idle
+    t =    43.07s Find the Target Application 'com.indextorben.financemanager'
+    t =    43.29s Added attachment named 'erfassen-dark'
+    t =    43.29s Tap "Verlauf" Button[0.50, 0.50]
+    t =    43.29s     Wait for com.indextorben.financemanager to idle
+    t =    43.29s     Find the "Verlauf" Button
+    t =    43.33s     Check for interrupting elements affecting "Verlauf" Button
+    t =    43.38s     Synthesize event
+    t =    43.38s         Find the "Verlauf" Button
+    t =    43.43s         Find the "Verlauf" Button
+    t =    43.48s         Find the "Verlauf" Button
+    t =    43.80s     Wait for com.indextorben.financemanager to idle
+    t =    46.43s Find the Target Application 'com.indextorben.financemanager'
+    t =    46.61s Added attachment named 'verlauf-dark'
+    t =    46.61s Tap "Mehr" Button[0.50, 0.50]
+    t =    46.61s     Wait for com.indextorben.financemanager to idle
+    t =    46.61s     Find the "Mehr" Button
+    t =    46.65s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    46.70s     Synthesize event
+    t =    46.71s         Find the "ellipsis.circle" Button
+    t =    46.77s         Find the "ellipsis.circle" Button
+    t =    46.81s         Find the "ellipsis.circle" Button
+    t =    47.16s     Wait for com.indextorben.financemanager to idle
+    t =    47.25s Checking existence of `"Konten" Button`
+    t =    47.63s Checking existence of `"Konten" Button`
+    t =    47.84s Waiting 3.0s for "Konten" Button to exist
+    t =    48.89s     Checking `Expect predicate `existsNoRetry == 1` for object "Konten" Button`
+    t =    48.89s         Checking existence of `"Konten" Button`
+    t =    48.95s Tap "Konten" Button
+    t =    48.95s     Wait for com.indextorben.financemanager to idle
+    t =    48.95s     Find the "Konten" Button
+    t =    49.01s     Check for interrupting elements affecting "Konten" Button
+    t =    49.10s     Synthesize event
+    t =    49.40s     Wait for com.indextorben.financemanager to idle
+    t =    51.92s Find the Target Application 'com.indextorben.financemanager'
+    t =    52.08s Added attachment named 'konten-dark'
+    t =    52.08s Tap "Mehr" Button[0.50, 0.50]
+    t =    52.08s     Wait for com.indextorben.financemanager to idle
+    t =    52.09s     Find the "Mehr" Button
+    t =    52.15s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    52.22s     Synthesize event
+    t =    52.22s         Find the "ellipsis.circle" Button
+    t =    52.28s         Find the "ellipsis.circle" Button
+    t =    52.35s         Find the "ellipsis.circle" Button
+    t =    52.69s     Wait for com.indextorben.financemanager to idle
+    t =    53.06s Checking existence of `"Kategorien" Button`
+    t =    53.14s Checking existence of `"Kategorien" Button`
+    t =    53.23s Waiting 3.0s for "Kategorien" Button to exist
+    t =    54.24s     Checking `Expect predicate `existsNoRetry == 1` for object "Kategorien" Button`
+    t =    54.24s         Checking existence of `"Kategorien" Button`
+    t =    54.31s Tap "Kategorien" Button
+    t =    54.31s     Wait for com.indextorben.financemanager to idle
+    t =    54.31s     Find the "Kategorien" Button
+    t =    54.38s     Check for interrupting elements affecting "Kategorien" Button
+    t =    54.43s     Synthesize event
+    t =    54.73s     Wait for com.indextorben.financemanager to idle
+    t =    57.14s Find the Target Application 'com.indextorben.financemanager'
+    t =    57.33s Added attachment named 'kategorien-dark'
+    t =    57.33s Tap "Mehr" Button[0.50, 0.50]
+    t =    57.33s     Wait for com.indextorben.financemanager to idle
+    t =    57.33s     Find the "Mehr" Button
+    t =    57.39s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    57.43s     Synthesize event
+    t =    57.44s         Find the "ellipsis.circle" Button
+    t =    57.49s         Find the "ellipsis.circle" Button
+    t =    57.55s         Find the "ellipsis.circle" Button
+    t =    57.88s     Wait for com.indextorben.financemanager to idle
+    t =    58.25s Checking existence of `"Wiederkehrend" Button`
+    t =    58.32s Checking existence of `"Wiederkehrend" Button`
+    t =    58.39s Waiting 3.0s for "Wiederkehrend" Button to exist
+    t =    59.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Wiederkehrend" Button`
+    t =    59.42s         Checking existence of `"Wiederkehrend" Button`
+    t =    59.49s Tap "Wiederkehrend" Button
+    t =    59.49s     Wait for com.indextorben.financemanager to idle
+    t =    59.51s     Find the "Wiederkehrend" Button
+    t =    59.62s     Check for interrupting elements affecting "Wiederkehrend" Button
+    t =    59.70s     Synthesize event
+    t =    60.01s     Wait for com.indextorben.financemanager to idle
+    t =    62.44s Find the Target Application 'com.indextorben.financemanager'
+    t =    62.62s Added attachment named 'wiederkehrend-dark'
+    t =    62.62s Tap "Mehr" Button[0.50, 0.50]
+    t =    62.62s     Wait for com.indextorben.financemanager to idle
+    t =    62.63s     Find the "Mehr" Button
+    t =    62.68s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    62.72s     Synthesize event
+    t =    62.72s         Find the "ellipsis.circle" Button
+    t =    62.76s         Find the "ellipsis.circle" Button
+    t =    62.80s         Find the "ellipsis.circle" Button
+    t =    63.12s     Wait for com.indextorben.financemanager to idle
+    t =    63.48s Checking existence of `"Rechnungen" Button`
+    t =    63.57s Checking existence of `"Rechnungen" Button`
+    t =    63.67s Waiting 3.0s for "Rechnungen" Button to exist
+    t =    64.71s     Checking `Expect predicate `existsNoRetry == 1` for object "Rechnungen" Button`
+    t =    64.71s         Checking existence of `"Rechnungen" Button`
+    t =    64.75s Tap "Rechnungen" Button
+    t =    64.76s     Wait for com.indextorben.financemanager to idle
+    t =    64.76s     Find the "Rechnungen" Button
+    t =    64.82s     Check for interrupting elements affecting "Rechnungen" Button
+    t =    64.87s     Synthesize event
+    t =    65.18s     Wait for com.indextorben.financemanager to idle
+    t =    67.58s Find the Target Application 'com.indextorben.financemanager'
+    t =    67.75s Added attachment named 'rechnungen-dark'
+    t =    67.75s Tap "Mehr" Button[0.50, 0.50]
+    t =    67.75s     Wait for com.indextorben.financemanager to idle
+    t =    67.75s     Find the "Mehr" Button
+    t =    67.79s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    67.82s     Synthesize event
+    t =    67.83s         Find the "ellipsis.circle" Button
+    t =    67.86s         Find the "ellipsis.circle" Button
+    t =    67.90s         Find the "ellipsis.circle" Button
+    t =    68.21s     Wait for com.indextorben.financemanager to idle
+    t =    68.58s Checking existence of `"Belege" Button`
+    t =    68.64s Checking existence of `"Belege" Button`
+    t =    68.70s Waiting 3.0s for "Belege" Button to exist
+    t =    69.74s     Checking `Expect predicate `existsNoRetry == 1` for object "Belege" Button`
+    t =    69.74s         Checking existence of `"Belege" Button`
+    t =    69.78s Tap "Belege" Button
+    t =    69.78s     Wait for com.indextorben.financemanager to idle
+    t =    69.79s     Find the "Belege" Button
+    t =    69.84s     Check for interrupting elements affecting "Belege" Button
+    t =    69.95s     Synthesize event
+    t =    70.32s     Wait for com.indextorben.financemanager to idle
+    t =    72.52s Find the Target Application 'com.indextorben.financemanager'
+    t =    72.72s Added attachment named 'belege-dark'
+    t =    72.73s Tap "Mehr" Button[0.50, 0.50]
+    t =    72.73s     Wait for com.indextorben.financemanager to idle
+    t =    72.73s     Find the "Mehr" Button
+    t =    72.76s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    72.79s     Synthesize event
+    t =    72.80s         Find the "ellipsis.circle" Button
+    t =    72.82s         Find the "ellipsis.circle" Button
+    t =    72.88s         Find the "ellipsis.circle" Button
+    t =    73.19s     Wait for com.indextorben.financemanager to idle
+    t =    73.56s Checking existence of `"Steuer" Button`
+    t =    73.64s Checking existence of `"Steuer" Button`
+    t =    73.69s Waiting 3.0s for "Steuer" Button to exist
+    t =    74.69s     Checking `Expect predicate `existsNoRetry == 1` for object "Steuer" Button`
+    t =    74.69s         Checking existence of `"Steuer" Button`
+    t =    74.74s Tap "Steuer" Button
+    t =    74.74s     Wait for com.indextorben.financemanager to idle
+    t =    74.74s     Find the "Steuer" Button
+    t =    74.80s     Check for interrupting elements affecting "Steuer" Button
+    t =    74.86s     Synthesize event
+    t =    75.18s     Wait for com.indextorben.financemanager to idle
+    t =    77.61s Find the Target Application 'com.indextorben.financemanager'
+    t =    77.83s Added attachment named 'steuer-dark'
+    t =    77.83s Tap "Mehr" Button[0.50, 0.50]
+    t =    77.83s     Wait for com.indextorben.financemanager to idle
+    t =    77.83s     Find the "Mehr" Button
+    t =    77.90s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    77.95s     Synthesize event
+    t =    77.95s         Find the "ellipsis.circle" Button
+    t =    78.00s         Find the "ellipsis.circle" Button
+    t =    78.06s         Find the "ellipsis.circle" Button
+    t =    78.39s     Wait for com.indextorben.financemanager to idle
+    t =    78.75s Checking existence of `"Kunden" Button`
+    t =    78.83s Checking existence of `"Kunden" Button`
+    t =    78.87s Waiting 3.0s for "Kunden" Button to exist
+    t =    79.89s     Checking `Expect predicate `existsNoRetry == 1` for object "Kunden" Button`
+    t =    79.89s         Checking existence of `"Kunden" Button`
+    t =    79.94s Tap "Kunden" Button
+    t =    79.94s     Wait for com.indextorben.financemanager to idle
+    t =    79.94s     Find the "Kunden" Button
+    t =    79.99s     Check for interrupting elements affecting "Kunden" Button
+    t =    80.05s     Synthesize event
+    t =    80.36s     Wait for com.indextorben.financemanager to idle
+    t =    82.75s Find the Target Application 'com.indextorben.financemanager'
+    t =    82.96s Added attachment named 'kunden-dark'
+    t =    82.97s Tap "Mehr" Button[0.50, 0.50]
+    t =    82.97s     Wait for com.indextorben.financemanager to idle
+    t =    82.97s     Find the "Mehr" Button
+    t =    83.00s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    83.05s     Synthesize event
+    t =    83.05s         Find the "ellipsis.circle" Button
+    t =    83.08s         Find the "ellipsis.circle" Button
+    t =    83.13s         Find the "ellipsis.circle" Button
+    t =    83.44s     Wait for com.indextorben.financemanager to idle
+    t =    83.81s Checking existence of `"Lieferanten" Button`
+    t =    83.88s Checking existence of `"Lieferanten" Button`
+    t =    83.93s Waiting 3.0s for "Lieferanten" Button to exist
+    t =    84.96s     Checking `Expect predicate `existsNoRetry == 1` for object "Lieferanten" Button`
+    t =    84.96s         Checking existence of `"Lieferanten" Button`
+    t =    85.01s Tap "Lieferanten" Button
+    t =    85.01s     Wait for com.indextorben.financemanager to idle
+    t =    85.02s     Find the "Lieferanten" Button
+    t =    85.07s     Check for interrupting elements affecting "Lieferanten" Button
+    t =    85.12s     Synthesize event
+    t =    85.42s     Wait for com.indextorben.financemanager to idle
+    t =    87.79s Find the Target Application 'com.indextorben.financemanager'
+    t =    87.96s Added attachment named 'lieferanten-dark'
+    t =    87.96s Tap "Mehr" Button[0.50, 0.50]
+    t =    87.96s     Wait for com.indextorben.financemanager to idle
+    t =    87.96s     Find the "Mehr" Button
+    t =    88.00s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    88.05s     Synthesize event
+    t =    88.05s         Find the "ellipsis.circle" Button
+    t =    88.13s         Find the "ellipsis.circle" Button
+    t =    88.18s         Find the "ellipsis.circle" Button
+    t =    88.50s     Wait for com.indextorben.financemanager to idle
+    t =    88.87s Checking existence of `"Projekte" Button`
+    t =    88.94s Checking existence of `"Projekte" Button`
+    t =    88.99s Waiting 3.0s for "Projekte" Button to exist
+    t =    90.03s     Checking `Expect predicate `existsNoRetry == 1` for object "Projekte" Button`
+    t =    90.03s         Checking existence of `"Projekte" Button`
+    t =    90.08s Tap "Projekte" Button
+    t =    90.08s     Wait for com.indextorben.financemanager to idle
+    t =    90.10s     Find the "Projekte" Button
+    t =    90.14s     Check for interrupting elements affecting "Projekte" Button
+    t =    90.19s     Synthesize event
+    t =    90.49s     Wait for com.indextorben.financemanager to idle
+    t =    92.87s Find the Target Application 'com.indextorben.financemanager'
+    t =    93.09s Added attachment named 'projekte-dark'
+    t =    93.09s Tap "Mehr" Button[0.50, 0.50]
+    t =    93.09s     Wait for com.indextorben.financemanager to idle
+    t =    93.10s     Find the "Mehr" Button
+    t =    93.17s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    93.24s     Synthesize event
+    t =    93.27s         Find the "ellipsis.circle" Button
+    t =    93.33s         Find the "ellipsis.circle" Button
+    t =    93.39s         Find the "ellipsis.circle" Button
+    t =    93.75s     Wait for com.indextorben.financemanager to idle
+    t =    94.21s Checking existence of `"Import" Button`
+    t =    94.31s Checking existence of `"Import" Button`
+    t =    94.42s Waiting 3.0s for "Import" Button to exist
+    t =    95.43s     Checking `Expect predicate `existsNoRetry == 1` for object "Import" Button`
+    t =    95.43s         Checking existence of `"Import" Button`
+    t =    95.50s Tap "Import" Button
+    t =    95.50s     Wait for com.indextorben.financemanager to idle
+    t =    95.51s     Find the "Import" Button
+    t =    95.61s     Check for interrupting elements affecting "Import" Button
+    t =    95.69s     Synthesize event
+    t =    96.03s     Wait for com.indextorben.financemanager to idle
+    t =    98.46s Find the Target Application 'com.indextorben.financemanager'
+    t =    99.82s Added attachment named 'import-dark'
+    t =    99.83s Tap "Mehr" Button[0.50, 0.50]
+    t =    99.83s     Wait for com.indextorben.financemanager to idle
+    t =    99.84s     Find the "Mehr" Button
+    t =   100.56s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =   101.72s     Synthesize event
+    t =   101.73s         Find the "ellipsis.circle" Button
+    t =   102.57s         Find the "ellipsis.circle" Button
+    t =   102.65s         Find the "ellipsis.circle" Button
+    t =   102.99s     Wait for com.indextorben.financemanager to idle
+    t =   103.35s Checking existence of `"Protokoll" Button`
+    t =   103.45s Checking existence of `"Protokoll" Button`
+    t =   103.50s Waiting 3.0s for "Protokoll" Button to exist
+    t =   104.51s     Checking `Expect predicate `existsNoRetry == 1` for object "Protokoll" Button`
+    t =   104.51s         Checking existence of `"Protokoll" Button`
+    t =   104.57s Tap "Protokoll" Button
+    t =   104.57s     Wait for com.indextorben.financemanager to idle
+    t =   104.57s     Find the "Protokoll" Button
+    t =   104.68s     Check for interrupting elements affecting "Protokoll" Button
+    t =   104.78s     Synthesize event
+    t =   105.15s     Wait for com.indextorben.financemanager to idle
+    t =   107.52s Find the Target Application 'com.indextorben.financemanager'
+    t =   107.67s Added attachment named 'protokoll-dark'
+    t =   107.68s Tap "Mehr" Button[0.50, 0.50]
+    t =   107.68s     Wait for com.indextorben.financemanager to idle
+    t =   107.68s     Find the "Mehr" Button
+    t =   107.71s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =   107.76s     Synthesize event
+    t =   107.76s         Find the "ellipsis.circle" Button
+    t =   107.80s         Find the "ellipsis.circle" Button
+    t =   107.86s         Find the "ellipsis.circle" Button
+    t =   108.18s     Wait for com.indextorben.financemanager to idle
+    t =   108.55s Checking existence of `"Updates" Button`
+    t =   108.62s Checking existence of `"Updates" Button`
+    t =   108.67s Waiting 3.0s for "Updates" Button to exist
+    t =   109.71s     Checking `Expect predicate `existsNoRetry == 1` for object "Updates" Button`
+    t =   109.71s         Checking existence of `"Updates" Button`
+    t =   109.77s Tap "Updates" Button
+    t =   109.77s     Wait for com.indextorben.financemanager to idle
+    t =   109.77s     Find the "Updates" Button
+    t =   109.85s     Check for interrupting elements affecting "Updates" Button
+    t =   109.94s     Synthesize event
+    t =   110.27s     Wait for com.indextorben.financemanager to idle
+    t =   112.70s Find the Target Application 'com.indextorben.financemanager'
+    t =   113.37s Added attachment named 'updates-dark'
+    t =   113.38s Tap "Mehr" Button[0.50, 0.50]
+    t =   113.38s     Wait for com.indextorben.financemanager to idle
+    t =   113.40s     Find the "Mehr" Button
+    t =   113.65s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =   113.98s     Synthesize event
+    t =   113.99s         Find the "ellipsis.circle" Button
+    t =   114.08s         Find the "ellipsis.circle" Button
+    t =   114.20s         Find the "ellipsis.circle" Button
+    t =   114.59s     Wait for com.indextorben.financemanager to idle
+    t =   114.95s Checking existence of `"Benutzer" Button`
+    t =   115.04s Checking existence of `"Benutzer" Button`
+    t =   115.10s Waiting 3.0s for "Benutzer" Button to exist
+    t =   116.13s     Checking `Expect predicate `existsNoRetry == 1` for object "Benutzer" Button`
+    t =   116.13s         Checking existence of `"Benutzer" Button`
+    t =   116.21s Tap "Benutzer" Button
+    t =   116.21s     Wait for com.indextorben.financemanager to idle
+    t =   116.21s     Find the "Benutzer" Button
+    t =   116.32s     Check for interrupting elements affecting "Benutzer" Button
+    t =   116.40s     Synthesize event
+    t =   116.42s         Scroll element to visible
+    t =   116.44s         Find the "Benutzer" Button
+    t =   116.54s         Computed hit point {201, 715} after scrolling to visible
+    t =   116.85s     Wait for com.indextorben.financemanager to idle
+    t =   119.26s Find the Target Application 'com.indextorben.financemanager'
+    t =   119.44s Added attachment named 'benutzer-dark'
+    t =   119.44s Tap "Mehr" Button[0.50, 0.50]
+    t =   119.44s     Wait for com.indextorben.financemanager to idle
+    t =   119.44s     Find the "Mehr" Button
+    t =   119.50s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =   119.53s     Synthesize event
+    t =   119.54s         Find the "ellipsis.circle" Button
+    t =   119.58s         Find the "ellipsis.circle" Button
+    t =   119.61s         Find the "ellipsis.circle" Button
+    t =   119.93s     Wait for com.indextorben.financemanager to idle
+    t =   120.29s Checking existence of `"Konto" Button`
+    t =   120.37s Checking existence of `"Konto" Button`
+    t =   120.41s Waiting 3.0s for "Konto" Button to exist
+    t =   121.45s     Checking `Expect predicate `existsNoRetry == 1` for object "Konto" Button`
+    t =   121.45s         Checking existence of `"Konto" Button`
+    t =   121.53s Tap "Konto" Button
+    t =   121.53s     Wait for com.indextorben.financemanager to idle
+    t =   121.53s     Find the "Konto" Button
+    t =   121.59s     Check for interrupting elements affecting "Konto" Button
+    t =   121.66s     Synthesize event
+    t =   121.98s     Wait for com.indextorben.financemanager to idle
+    t =   124.39s Find the Target Application 'com.indextorben.financemanager'
+    t =   124.63s Added attachment named 'konto-dark'
+    t =   124.63s Tap "Mehr" Button[0.50, 0.50]
+    t =   124.63s     Wait for com.indextorben.financemanager to idle
+    t =   124.64s     Find the "Mehr" Button
+    t =   124.68s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =   124.76s     Synthesize event
+    t =   124.76s         Find the "ellipsis.circle" Button
+    t =   124.82s         Find the "ellipsis.circle" Button
+    t =   124.86s         Find the "ellipsis.circle" Button
+    t =   125.19s     Wait for com.indextorben.financemanager to idle
+    t =   127.58s Find the Target Application 'com.indextorben.financemanager'
+    t =   127.97s Added attachment named 'mehr-dark'
+    t =   127.98s Tear Down
+Test Case '-[FinanceManagerUITests.ScreenshotTourTests testTour2Dark]' passed (128.536 seconds).
+Test Suite 'ScreenshotTourTests' passed at 2026-12-03 05:34:04.713.
+	 Executed 1 test, with 0 failures (0 unexpected) in 128.536 (128.539) seconds
+Test Suite 'FinanceManagerUITests.xctest' passed at 2026-12-03 05:34:04.714.
+	 Executed 1 test, with 0 failures (0 unexpected) in 128.536 (128.540) seconds
+Test Suite 'Selected tests' passed at 2026-12-03 05:34:04.716.
+	 Executed 1 test, with 0 failures (0 unexpected) in 128.536 (128.542) seconds
+2026-12-03 05:34:06.725 xcodebuild[13580:44316] [MT] IDETestOperationsObserverDebug: 142.848 elapsed -- Testing started completed.
+2026-12-03 05:34:06.728 xcodebuild[13580:44316] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-03 05:34:06.728 xcodebuild[13580:44316] [MT] IDETestOperationsObserverDebug: 142.848 sec, +142.848 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Finance-Manager/Finance-Manager/tour-dark.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
