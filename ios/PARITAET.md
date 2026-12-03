@@ -127,3 +127,5 @@ Beide Seiten sind auf Karten, Seitenkopf und beschriftete Felder umgestellt (CI-
 - Bewusst anders: Web-Tabellen als Karten; Buchungsfilter mit Von/Bis statt Monat/„pro Seite“; Layout vom Handy wird einspaltig gespeichert.
 - Fehler der Web-App, nicht übernommen: „Invalid Date“ auf der Steuer-Seite, Salden als „10809.70 EUR“.
 - Benutzerverwaltung: Benutzer anlegen und Status ändern (POST /api/v1/users, /users/:id/toggle, gegen echte PostgreSQL geprüft); Standardbuchungen ohne Überbreite; Knopf „Rechnung“ unter dem Seitenkopf (CI-Lauf 47075668943 grün).
+- Passwort ändern, globale Suche, Export (CSV/XLSX/PDF): umgesetzt (POST /api/v1/account/password, GET /search, GET /export/:format; gegen echte PostgreSQL geprüft; CI-Lauf 47082143110 grün). Nicht übernommen: „Passwort vergessen/Zurücksetzen“ und Ersteinrichtung (E-Mail- bzw. Leer-Datenbank-Abläufe der Web-App).
+- Hinweis: Im Buchungen-Screenshot der Tour (Lauf 47082143110) war die Liste noch am Laden; die Tour wartet dort zu kurz.
