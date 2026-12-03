@@ -15,6 +15,18 @@ struct ReceiptsView: View {
     var body: some View {
         List {
             PageHeader(eyebrow: nil, title: "Belege & Dokumente", subtitle: "PDF, JPG und PNG, geschützt über authentifizierte Auslieferung.").plainRow()
+            VStack(spacing: 10) {
+                PhotosPicker(selection: $photo, matching: .images) {
+                    Label("Foto auswählen", systemImage: "photo")
+                        .font(.body).foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(Theme.border, lineWidth: 1))
+                }
+                Button { importing = true } label: { Text("Datei hochladen") }
+                    .buttonStyle(PrimaryButtonStyle())
+            }
+            .cardRow()
             if let error = list.error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.muted).plainRow() }
             if let message { Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative).plainRow() }
             if isUploading { HStack { ProgressView(); Text("Wird hochgeladen …").foregroundStyle(Theme.muted) }.plainRow() }

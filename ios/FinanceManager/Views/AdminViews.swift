@@ -41,8 +41,17 @@ struct AuditView: View {
     var body: some View {
         SimpleList(subtitle: "Wer hat wann was geändert.", title: "Verlauf & Audit-Log", emptyTitle: "Keine Einträge", icon: "clock.arrow.circlepath",
                    list: RemoteList<AuditEntry>(path: "audit")) { entry in
-            TwoLines(title: entry.action,
-                     detail: [entry.when, entry.userName, entry.entityType, entry.ip].compactMap { $0 }.joined(separator: " · "))
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(entry.action).font(.system(.subheadline, design: .monospaced).weight(.semibold))
+                        .foregroundStyle(Color(light: 0xD63384, dark: 0xF06EAA))
+                    Spacer()
+                    Text(entry.when).font(.footnote).foregroundStyle(Theme.muted)
+                }
+                Text(["Benutzer: " + (entry.userName ?? "—"), "Objekt: " + (entry.entityType ?? "—")].joined(separator: " · "))
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                if let ip = entry.ip { Text("IP: " + ip).font(.caption).foregroundStyle(Theme.muted) }
+            }
         }
     }
 }
@@ -51,10 +60,16 @@ struct UsersView: View {
     var body: some View {
         SimpleList(eyebrow: "Administration", title: "Benutzerverwaltung", emptyTitle: "Keine Benutzer", icon: "person.2",
                    list: RemoteList<UserInfo>(path: "users")) { user in
-            TwoLines(title: user.name,
-                     detail: [user.username, user.email, user.role == "ADMIN" ? "Administrator" : "Benutzer",
-                              user.active ? nil : "deaktiviert"].compactMap { $0 }.joined(separator: " · "))
-                .opacity(user.active ? 1 : 0.6)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(user.name).font(.headline).foregroundStyle(Theme.text)
+                Text(user.email).font(.subheadline).foregroundStyle(Theme.muted)
+                Text("Login: " + user.username).font(.subheadline).foregroundStyle(Theme.muted)
+                HStack(spacing: 6) {
+                    Badge(text: user.role == "ADMIN" ? "Administrator" : "Benutzer", color: user.role == "ADMIN" ? Theme.accent : Theme.muted)
+                    Badge(text: user.active ? "Aktiv" : "Deaktiviert", color: user.active ? Theme.positive : Theme.negative)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
