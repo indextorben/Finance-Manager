@@ -39,17 +39,37 @@ struct CashflowChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PanelHeading(title: "Cashflow")
+            PanelHeading(title: "Cashflow", subtitle: "Täglich aggregiert · bezahlte Buchungen")
             Picker("Darstellung", selection: $mode) {
                 ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
             if buckets.isEmpty {
                 Text("Keine Daten im Zeitraum.").font(.footnote).foregroundStyle(Theme.muted)
             } else {
+                legend
                 chart.frame(height: 200)
             }
         }
         .card()
+    }
+
+    private var legend: some View {
+        let income = buckets.reduce(0) { $0 + $1.income }, expense = buckets.reduce(0) { $0 + $1.expense }
+        return HStack(alignment: .top, spacing: 18) {
+            legendItem("Einnahmen", income, Theme.positive, tone: .positive)
+            legendItem("Ausgaben", expense, Theme.accent, tone: .plain)
+            legendItem("Netto", income - expense, nil, tone: income - expense < 0 ? .negative : .positive)
+        }
+    }
+
+    private func legendItem(_ title: String, _ value: Double, _ dot: Color?, tone: MoneyText.Tone) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
+                Text(title).font(.caption).foregroundStyle(Theme.muted)
+            }
+            MoneyText(text: Money.format(value, code: code), tone: tone).font(.footnote.weight(.bold))
+        }
     }
 
     @ViewBuilder private var chart: some View {
@@ -57,13 +77,14 @@ struct CashflowChart: View {
         case .flows:
             Chart {
                 ForEach(buckets) { b in
-                    BarMark(x: .value("Zeitraum", b.label), y: .value("Betrag", b.income))
-                        .foregroundStyle(by: .value("Art", "Einnahmen")).position(by: .value("Art", "Einnahmen"))
-                    BarMark(x: .value("Zeitraum", b.label), y: .value("Betrag", b.expense))
-                        .foregroundStyle(by: .value("Art", "Ausgaben")).position(by: .value("Art", "Ausgaben"))
+                    AreaMark(x: .value("Zeitraum", b.label), y: .value("Betrag", b.income), series: .value("Art", "Einnahmen"))
+                        .foregroundStyle(Theme.positive.opacity(0.10)).interpolationMethod(.monotone)
+                    LineMark(x: .value("Zeitraum", b.label), y: .value("Betrag", b.income), series: .value("Art", "Einnahmen"))
+                        .foregroundStyle(Theme.positive).interpolationMethod(.monotone)
+                    LineMark(x: .value("Zeitraum", b.label), y: .value("Betrag", b.expense), series: .value("Art", "Ausgaben"))
+                        .foregroundStyle(Theme.accent).interpolationMethod(.monotone)
                 }
             }
-            .chartForegroundStyleScale(["Einnahmen": Theme.positive, "Ausgaben": Theme.accent])
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
         case .net:
             Chart(buckets) { b in
@@ -89,7 +110,7 @@ struct CategoryChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PanelHeading(title: "Ausgaben", subtitle: "Nach Kategorie")
+            PanelHeading(title: "Ausgaben", subtitle: "Nach Kategorie · gewählter Zeitraum")
             if categories.isEmpty {
                 Text("Keine Ausgaben im Zeitraum.").font(.footnote).foregroundStyle(Theme.muted)
             } else {
@@ -97,7 +118,13 @@ struct CategoryChart: View {
                     SectorMark(angle: .value("Betrag", category.amount), innerRadius: .ratio(0.6), angularInset: 1.5)
                         .foregroundStyle(Theme.chartPalette[min(index, Theme.chartPalette.count - 1)])
                 }
-                .frame(height: 170)
+                .chartBackground { _ in
+                    VStack(spacing: 2) {
+                        MoneyText(text: Money.format(categories.reduce(0) { $0 + $1.amount }, code: code)).font(.headline)
+                        Text("Gesamtausgaben").font(.caption2).foregroundStyle(Theme.muted)
+                    }
+                }
+                .frame(height: 190)
                 .accessibilityHidden(true)
                 ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
                     HStack {
@@ -124,22 +151,28 @@ struct BudgetCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                PanelHeading(title: "Monatsbudget")
+                PanelHeading(title: "Monatsstatus", subtitle: Date.now.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "de_DE"))))
                 Spacer()
-                Button(budget == nil ? "Festlegen" : "Ändern", action: onEdit).font(.footnote.weight(.semibold))
+                Image(systemName: "gauge.with.dots.needle.33percent").foregroundStyle(Theme.muted).accessibilityHidden(true)
             }
             if let budget {
+                HStack {
+                    Text("Monatsbudget").font(.subheadline)
+                    Spacer()
+                    Text("\(budget.progress.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "de_DE")))) %").font(.subheadline.weight(.semibold))
+                }
                 ProgressView(value: min(budget.progress, 100), total: 100)
                     .tint(budget.progress >= 100 ? Theme.negative : Theme.accent)
-                HStack {
-                    Text("\(Money.format(budget.spent, code: code)) von \(Money.format(budget.amount, code: code))")
-                    Spacer()
-                    MoneyText(text: Money.format(budget.remaining, code: code), tone: budget.remaining < 0 ? .negative : .muted)
-                }
-                .font(.footnote).foregroundStyle(Theme.muted)
-                .accessibilityElement(children: .combine)
+                Text("\(Money.format(budget.spent, code: code)) von \(Money.format(budget.amount, code: code))")
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                MoneyText(text: Money.format(budget.remaining, code: code), tone: budget.remaining < 0 ? .negative : .positive)
+                    .font(.system(size: 28, weight: .bold)).padding(.top, 6)
+                Text(budget.remaining < 0 ? "überschritten" : "verbleibend").font(.footnote).foregroundStyle(Theme.muted)
+                Button(action: onEdit) { Label("Budget bearbeiten", systemImage: "chevron.right") }
+                    .font(.footnote.weight(.semibold)).padding(.top, 4)
             } else {
                 Text("Noch kein Monatsbudget festgelegt.").font(.footnote).foregroundStyle(Theme.muted)
+                Button("Budget festlegen", action: onEdit).font(.footnote.weight(.semibold))
             }
         }
         .card()
