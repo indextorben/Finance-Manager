@@ -11,7 +11,7 @@ status = {
  'Erfassen': (None, 'erfassen', 'iOS-eigen', 'Eingabeformular, Web nutzt Modal'),
  'Konten': ('konten', 'konten', 'weitgehend angeglichen', 'Einzelkarten, Outline-Knopf'),
  'Kategorien': ('kategorien', 'kategorien', 'weitgehend angeglichen', 'Einzelkarten mit Farbbalken, Outline-Knöpfe'),
- 'Wiederkehrend': ('wiederkehrend', 'wiederkehrend', 'ungeprüft', ''),
+ 'Wiederkehrend': ('wiederkehrend', 'wiederkehrend', 'weitgehend angeglichen', 'Art-Etikett, Outline-Knöpfe; „Jetzt buchen“ und Preisvorlage-Etikett fehlen'),
  'Rechnungen': ('rechnungen', 'rechnungen', 'weitgehend angeglichen', 'Karten statt Tabelle (Web-Tabelle scrollt seitlich)'),
  'Belege': ('belege', 'belege', 'angeglichen (ungeprüft)', 'Upload-Karte oben wie Web'),
  'Steuer': ('steuer', 'steuer', 'teilweise', ''),

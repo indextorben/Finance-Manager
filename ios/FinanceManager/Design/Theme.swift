@@ -129,6 +129,7 @@ struct OutlineButtonStyle: ButtonStyle {
     var tint: Color = Theme.accent
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(.titleAndIcon)
             .font(.footnote.weight(.semibold))
             .lineLimit(1).fixedSize()
             .foregroundStyle(tint)
@@ -227,7 +228,7 @@ struct InfoNote: View {
 extension View {
     /// Zeile ohne Kartenhintergrund (Kopfbereich, Hinweise) in einer Kartenliste.
     func plainRow() -> some View {
-        self.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+        self.listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
     }
 }
 
