@@ -63,6 +63,15 @@ test('decide: eindeutige Rechnung wird erkannt',()=>{
 test('decide: Mail ohne jeden Hinweis wird verworfen',()=>{
   assert.equal(decide(signals()),'ignore');
 });
+test('decide: Absender mit Abrechnungs-Wort plus PDF ist eine Rechnung',()=>{
+  assert.equal(decide(signals({senderMentionsInvoice:true,hasPdf:true})),'invoice');
+  assert.equal(decide(signals({senderMentionsInvoice:true})),'unsure');
+});
+test('readMail erkennt Abrechnungs-Absender an Adresse und Anzeigename',()=>{
+  assert.equal(readMail(mail({from:{value:[{address:'billing@example.test',name:'Beispiel'}]}})).signals.senderMentionsInvoice,true);
+  assert.equal(readMail(mail({from:{value:[{address:'info@example.test',name:'Buchhaltung Beispiel'}]}})).signals.senderMentionsInvoice,true);
+  assert.equal(readMail(mail({from:{value:[{address:'hallo@example.test',name:'Beispiel'}]}})).signals.senderMentionsInvoice,false);
+});
 test('decide: Werbung gilt nie sofort als Rechnung',()=>{
   assert.notEqual(decide(signals({bodyMentionsInvoice:true,looksLikeAdvertising:true})),'invoice');
 });
