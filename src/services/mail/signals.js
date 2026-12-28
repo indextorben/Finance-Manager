@@ -3,6 +3,8 @@ const {parseAmount}=require('../../utils/amount');
 const sniff=require('../../utils/sniff');
 
 const INVOICE_WORDS=/\b(rechnung|rechnungsnummer|invoice|quittung|receipt|zahlungsbeleg|beitragsrechnung)/i;
+// Absender mit Abrechnungs-Schlüsselwort (z. B. rechnung@, billing@, Buchhaltung ...), Adresse und Anzeigename.
+const SENDER_WORDS=/\b(rechnung|rechnungen|billing|invoices?|buchhaltung|faktura|accounting)\b/i;
 const NEGATIVE_WORDS=/\b(newsletter|gewinnspiel|rabattcode|angebot der woche|webinar)/i;
 const AMOUNT=/(?:rechnungsbetrag|gesamtbetrag|gesamtsumme|zahlbetrag|zu zahlen|endbetrag|total|summe)[^\d\n]{0,30}(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})(?!\d)/i;
 const NUMBER=/(?:rechnungs?[\s-]?(?:nummer|nr\.?)|invoice\s*(?:number|no\.?|#))\s*[:#]?\s*([A-Z0-9][A-Z0-9\/-]{2,39})/i;
@@ -51,6 +53,7 @@ function readMail(mail,{knownSuppliers=[],maxBytes=10*1024*1024}={}){
     // Die Merkmale für decide():
     signals:{
       subjectMentionsInvoice:INVOICE_WORDS.test(subject),
+      senderMentionsInvoice:SENDER_WORDS.test(address)||SENDER_WORDS.test(clean(from.name,160)),
       bodyMentionsInvoice:INVOICE_WORDS.test(text),
       attachmentMentionsInvoice:attachments.some(a=>INVOICE_WORDS.test(a.name)),
       hasPdf:attachments.some(a=>a.mime==='application/pdf'),
