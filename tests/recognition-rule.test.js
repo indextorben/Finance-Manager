@@ -126,14 +126,17 @@ test('processMail: Absender mit Abrechnungs-Wort plus PDF wird als Rechnung abge
   assert.equal(r.certainty,'invoice');
   assert.deepEqual(r.asked,[]);
 });
+// mailparser legt alle List-*-Header unter dem Schlüssel "list" ab (siehe unten).
+const unsubscribeHeaders=()=>new Map([['list',{unsubscribe:{mail:'x@example.test'}}]]);
+
 test('processMail: Werbung desselben Absenders geht zur Prüfung ans Modell',async()=>{
-  const headers=new Map([['list-unsubscribe','<mailto:x@example.test>']]);
+  const headers=unsubscribeHeaders();
   const r=await run(quietMail({from:{value:[{address:'billing@example.test',name:'Beispiel'}]},headers}),{answer:true});
   assert.deepEqual(r.asked,['billing@example.test']);
   assert.equal(r.certainty,'model');
 });
 test('processMail: Modell sagt Nein, dann entsteht kein Vorschlag',async()=>{
-  const headers=new Map([['list-unsubscribe','<mailto:x@example.test>']]);
+  const headers=unsubscribeHeaders();
   const r=await run(quietMail({from:{value:[{address:'billing@example.test',name:'Beispiel'}]},headers}),{answer:false});
   assert.equal(r.created,0);
   assert.equal(r.certainty,undefined);

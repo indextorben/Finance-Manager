@@ -131,3 +131,25 @@ test('Abmelde-Link wird bei einer echt geparsten Mail erkannt',async()=>{
   assert.equal(readMail(parsed).signals.looksLikeAdvertising,true);
   assert.equal(readMail(await simpleParser('Subject: Rechnung\r\n\r\nHallo')).signals.looksLikeAdvertising,false);
 });
+
+test('Abmelde-Link: gängige Schreibweisen echter Mails werden erkannt',async()=>{
+  const {simpleParser}=require('mailparser');
+  const yes=[
+    'List-Unsubscribe: <https://example.test/u>',
+    'list-unsubscribe: <https://example.test/u?a=1>',
+    'List-Id: <liste.example.test>\r\nList-Unsubscribe: <https://example.test/u>',
+    'List-Unsubscribe: <mailto:x@example.test>,\r\n <https://example.test/u>',
+    'List-Unsubscribe: <https://example.test/u>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click',
+    'List-Unsubscribe:<https://example.test/u>',
+  ];
+  for(const header of yes){
+    const parsed=await simpleParser(`From: billing@example.test\r\nSubject: Rechnung\r\n${header}\r\n\r\nHallo`);
+    assert.equal(readMail(parsed).signals.looksLikeAdvertising,true,header);
+  }
+});
+
+test('Abmelde-Link: List-Id allein ist kein Abmelde-Link',async()=>{
+  const {simpleParser}=require('mailparser');
+  const parsed=await simpleParser('Subject: Rechnung\r\nList-Id: <liste.example.test>\r\n\r\nHallo');
+  assert.equal(readMail(parsed).signals.looksLikeAdvertising,false);
+});
